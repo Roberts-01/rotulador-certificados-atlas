@@ -165,13 +165,12 @@ button{
 
 .hoja{
     position:relative;
-    width:215mm;
-    height:350mm;
+    width:var(--ancho-certificado,215mm);
+    height:var(--alto-certificado,350mm);
     background:white;
     box-shadow:0 5px 25px rgba(0,0,0,.2);
     transform:scale(.55);
     transform-origin:top center;
-    margin-bottom:-590px;
     overflow:hidden;
 }
 
@@ -243,8 +242,8 @@ button{
     html,body{
         margin:0!important;
         padding:0!important;
-        width:215mm;
-        height:350mm;
+        width:var(--ancho-certificado,215mm);
+        height:var(--alto-certificado,350mm);
         background:white;
     }
 
@@ -268,8 +267,8 @@ button{
 
     .hoja{
         transform:none!important;
-        width:215mm;
-        height:350mm;
+        width:var(--ancho-certificado,215mm);
+        height:var(--alto-certificado,350mm);
         margin:0!important;
         box-shadow:none;
     }
@@ -282,6 +281,7 @@ button{
 body.imprimir-con-fondo .certificado-fondo{
     display:block!important;
 }
+}
 </style>
 </head>
 
@@ -293,7 +293,7 @@ body.imprimir-con-fondo .certificado-fondo{
 <small>Club Atlas · Sistema de impresión</small>
 </div>
 
-<div>Papel seguridad 215 × 350 mm</div>
+<div id="medidaEncabezado">Tamaño personalizado</div>
 </header>
 
 <div class="app">
@@ -301,6 +301,16 @@ body.imprimir-con-fondo .certificado-fondo{
 <section class="panel">
 
 <h2>Datos del certificado</h2>
+<div class="posiciones" style="margin-bottom:16px">
+<h3>Modelo y tamaño del certificado</h3>
+<div class="grupo"><label>Nombre del modelo</label><input id="nombreModelo" placeholder="Ej. Certificado de cesión"></div>
+<div class="grupo"><label>Modelos guardados</label><select id="listaModelos"><option value="">Selecciona un modelo guardado</option></select></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="grupo"><label>Ancho (mm)</label><input id="anchoCertificado" type="number" min="30" max="500" step="0.5" value="215"></div><div class="grupo"><label>Alto (mm)</label><input id="altoCertificado" type="number" min="30" max="700" step="0.5" value="350"></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-reset" onclick="calcularAltoPorImagen()">Calcular alto según imagen</button><button type="button" class="btn-reset" onclick="aplicarDimensiones()">Aplicar tamaño</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-guardar" onclick="guardarModelo()">Guardar modelo</button><button type="button" class="btn-reset" onclick="cargarModelo()">Cargar modelo</button></div>
+<button type="button" class="btn-reset" onclick="eliminarModelo()">Eliminar modelo seleccionado</button>
+<div class="ayuda">Introduce las medidas reales del certificado en milímetros. El cálculo desde la imagen conserva su proporción, pero no puede conocer por sí solo el tamaño físico real del papel.</div>
+</div>
 
 <div class="grupo">
 <label>Sección / operación</label>
@@ -406,6 +416,7 @@ body.imprimir-con-fondo .certificado-fondo{
 <div class="grupo" style="margin-top:12px">
 <label>Tamaño de letra (mm)</label>
 <input id="tamano" type="number" step="0.2" value="4" oninput="aplicarPosiciones()">
+<div class="grupo" style="margin-top:10px"><label>Tipo de letra</label><select id="tipografia" onchange="aplicarPosiciones()"><option value="Times New Roman">Times New Roman</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Calibri">Calibri</option></select></div>
 </div>
 
 <button class="btn-guardar" onclick="aplicarYGuardar()">
@@ -585,6 +596,7 @@ function aplicarPosiciones(){
 
     const tam =
         parseFloat(tamano.value) || 4;
+    const fuente = document.getElementById("tipografia")?.value || "Times New Roman";
 
     campos.forEach(c=>{
 
@@ -604,6 +616,7 @@ function aplicarPosiciones(){
         elemento.style.left=x+"mm";
         elemento.style.top=y+"mm";
         elemento.style.fontSize=tam+"mm";
+        elemento.style.fontFamily=fuente;
 
     });
 }
@@ -620,7 +633,7 @@ function aplicarYGuardar(){
         "x3","y3",
         "x4","y4",
         "xf","yf",
-        "tamano"
+        "tamano","tipografia"
     ].forEach(id=>{
         config[id]=
             document.getElementById(id).value;
@@ -657,8 +670,9 @@ function cargar(){
         });
     }
 
-    aplicarPosiciones();
-    actualizar();
+    const medidas=JSON.parse(localStorage.getItem("atlasDimensionesV1")||"null");
+    if(medidas){document.getElementById("anchoCertificado").value=medidas.ancho;document.getElementById("altoCertificado").value=medidas.alto;}
+    aplicarDimensiones(false);actualizarListaModelos();aplicarPosiciones();actualizar();
 }
 
 function restablecer(){
@@ -669,7 +683,8 @@ function restablecer(){
         x3:112,y3:260,
         x4:112,y4:305,
         xf:145,yf:320,
-        tamano:4
+        tamano:4,
+        tipografia:"Times New Roman"
     };
 
     Object.keys(originales).forEach(id=>{
@@ -696,6 +711,58 @@ function mostrarBordes(){
     );
 }
 
+function aplicarDimensiones(guardar=true){
+    const ancho=parseFloat(document.getElementById("anchoCertificado").value);
+    const alto=parseFloat(document.getElementById("altoCertificado").value);
+    if(!Number.isFinite(ancho)||!Number.isFinite(alto)||ancho<30||alto<30||ancho>500||alto>700){alert("Revisa las medidas. Introduce valores válidos en milímetros.");return;}
+    document.documentElement.style.setProperty("--ancho-certificado",ancho+"mm");
+    document.documentElement.style.setProperty("--alto-certificado",alto+"mm");
+    hoja.style.width=ancho+"mm";hoja.style.height=alto+"mm";
+    hoja.style.marginBottom=(-alto*3.7795*0.45)+"px";
+    let regla=document.getElementById("reglaImpresion");
+    if(!regla){regla=document.createElement("style");regla.id="reglaImpresion";document.head.appendChild(regla);}
+    regla.textContent="@page{size:"+ancho+"mm "+alto+"mm;margin:0}";
+    document.getElementById("medidaEncabezado").textContent="Certificado "+ancho+" × "+alto+" mm";
+    if(guardar)localStorage.setItem("atlasDimensionesV1",JSON.stringify({ancho,alto}));
+}
+function calcularAltoPorImagen(){
+    const img=document.querySelector(".certificado-fondo");
+    const ancho=parseFloat(document.getElementById("anchoCertificado").value);
+    if(!img.naturalWidth){alert("Primero carga una imagen del certificado.");return;}
+    if(!ancho||ancho<=0){alert("Introduce primero un ancho válido.");return;}
+    document.getElementById("altoCertificado").value=(ancho*img.naturalHeight/img.naturalWidth).toFixed(1);
+    aplicarDimensiones();
+}
+function obtenerModelos(){try{return JSON.parse(localStorage.getItem("atlasModelosCertificadoV1")||"{}");}catch(e){return {};}}
+function actualizarListaModelos(seleccion=""){
+    const lista=document.getElementById("listaModelos");
+    lista.innerHTML='<option value="">Selecciona un modelo guardado</option>';
+    Object.keys(obtenerModelos()).sort().forEach(nombre=>{const op=document.createElement("option");op.value=nombre;op.textContent=nombre;lista.appendChild(op);});
+    lista.value=seleccion;
+}
+function guardarModelo(){
+    const nombre=document.getElementById("nombreModelo").value.trim();
+    if(!nombre){alert("Escribe un nombre para el modelo.");return;}
+    const config={};
+    ["anchoCertificado","altoCertificado","x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia"].forEach(id=>config[id]=document.getElementById(id).value);
+    const img=document.querySelector(".certificado-fondo");if(img.src.startsWith("data:"))config.imagen=img.src;
+    const modelos=obtenerModelos();modelos[nombre]=config;
+    try{localStorage.setItem("atlasModelosCertificadoV1",JSON.stringify(modelos));actualizarListaModelos(nombre);alert("Modelo guardado en este navegador.");}
+    catch(e){alert("No se pudo guardar. La imagen puede ser demasiado grande; intenta cargar una imagen de menor resolución.");}
+}
+function cargarModelo(){
+    const nombre=document.getElementById("listaModelos").value,config=obtenerModelos()[nombre];
+    if(!config){alert("Selecciona un modelo guardado.");return;}
+    Object.keys(config).forEach(id=>{if(id!=="imagen"&&document.getElementById(id))document.getElementById(id).value=config[id];});
+    if(config.imagen)document.querySelector(".certificado-fondo").src=config.imagen;
+    aplicarDimensiones(false);aplicarPosiciones();actualizar();document.getElementById("nombreModelo").value=nombre;
+}
+function eliminarModelo(){
+    const nombre=document.getElementById("listaModelos").value;if(!nombre){alert("Selecciona un modelo.");return;}
+    if(!confirm("¿Eliminar el modelo '"+nombre+"'?"))return;
+    const modelos=obtenerModelos();delete modelos[nombre];localStorage.setItem("atlasModelosCertificadoV1",JSON.stringify(modelos));actualizarListaModelos();
+}
+
 function imprimir(){
 
     aplicarPosiciones();
@@ -709,9 +776,8 @@ function imprimir(){
         document.body.classList.remove("imprimir-con-fondo");
     }
 
+    window.addEventListener("afterprint", function limpiarFondo(){document.body.classList.remove("imprimir-con-fondo");window.removeEventListener("afterprint",limpiarFondo);});
     window.print();
-
-    document.body.classList.remove("imprimir-con-fondo");
 }
 
 /*
@@ -736,6 +802,8 @@ function imprimir(){
 
 });
 
+document.getElementById("anchoCertificado").addEventListener("change",()=>aplicarDimensiones());
+document.getElementById("altoCertificado").addEventListener("change",()=>aplicarDimensiones());
 window.onload=cargar;
 
 </script>
