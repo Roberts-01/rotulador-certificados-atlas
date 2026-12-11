@@ -7,13 +7,15 @@
 
 <style>
 *{box-sizing:border-box}
-
-body{
-    margin:0;
-    font-family:Arial,Helvetica,sans-serif;
-    background:#eef1f5;
-    color:#1f2937;
-}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#202020;color:#1f2937}
+.app-header{min-height:62px;padding:9px 18px;background:#171717;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #080808}
+.marca-app{display:flex;align-items:center;gap:13px}
+.marca-app h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.1px}
+.marca-app small{color:#b8c1ce;font-size:11px}
+.btn-panel{width:36px;height:36px;padding:0;background:#303030;color:#fff;border:1px solid #555;border-radius:5px;font-size:19px}
+.btn-panel:hover{background:#454545}
+.header-derecha{display:flex;align-items:center;gap:14px;color:#e5e7eb;font-size:13px}
+.estado-editor{padding:5px 9px;border:1px solid #555;border-radius:4px;color:#cbd5e1;font-size:11px}
 
 header{
     background:#111827;
@@ -27,18 +29,11 @@ header{
 header h1{margin:0;font-size:22px}
 header small{color:#cbd5e1}
 
-.app{
-    display:grid;
-    grid-template-columns:minmax(280px, 310px) minmax(0, 1fr);
-    min-height:calc(100vh - 65px);
-}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 62px);transition:grid-template-columns .2s ease}
+.app.panel-collapsed{grid-template-columns:0 minmax(0,1fr)}
+.app.panel-collapsed .panel{display:none}
 
-.panel{
-    background:white;
-    padding:20px;
-    border-right:1px solid #d1d5db;
-    overflow:auto;
-}
+.panel{background:#f8fafc;padding:18px 16px;border-right:1px solid #cbd5e1;overflow:auto;min-width:0;max-height:calc(100vh - 62px)}
 
 h2{font-size:18px;margin-top:0}
 
@@ -152,13 +147,13 @@ button{
 }
 
 .preview-area h2{font-size:16px}
-.editor-toolbar{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:9px 12px;margin:0 auto 12px;max-width:760px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;box-shadow:0 1px 2px rgba(15,23,42,.08);color:#334155}
-.editor-toolbar button{padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:4px;font-size:13px;font-weight:500;min-width:34px}
-.editor-toolbar button:hover{background:#e2e8f0}
-.editor-toolbar input[type=range]{width:145px;padding:0;accent-color:#2563eb}
+.editor-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding:10px 16px;margin:0 -22px 0;background:#f3f4f6;border-bottom:1px solid #bfc4cc;box-shadow:0 2px 4px rgba(0,0,0,.18);color:#30343b;max-width:none;border-radius:0}
+.editor-toolbar button{padding:7px 11px;border:1px solid #b8bec8;background:#fff;border-radius:4px;font-size:13px;font-weight:500;min-width:34px;color:#222}
+.editor-toolbar button:hover{background:#e5e7eb;border-color:#7c8798}
+.editor-toolbar input[type=range]{width:160px;padding:0;accent-color:#2563eb}
 .zoom-valor{min-width:43px;font-size:12px;font-weight:600;text-align:center}
 .zoom-separador{height:22px;border-left:1px solid #cbd5e1;margin:0 3px}
-.preview-area{background:#303030;padding:18px 22px 42px}
+.preview-area{background:#303030;padding:0 22px 42px;min-width:0;overflow:auto}
 .hoja-contenedor{min-height:calc(100vh - 155px);padding:36px 42px 40px}
 .hoja{box-shadow:0 2px 12px rgba(0,0,0,.55)}
 
@@ -170,7 +165,7 @@ button{
 
 .hoja-contenedor{
     display:flex;justify-content:center;align-items:flex-start;width:100%;
-    min-height:calc(100vh - 125px);overflow:visible;padding:34px 34px 30px;
+    min-height:calc(100vh - 125px);overflow:visible;padding:58px 44px 42px;
 }
 .hoja-marco{position:relative;flex:none;margin:0}
 .hoja{
@@ -268,9 +263,12 @@ button{
 }
 
 @media(max-width:900px){
-    .app{grid-template-columns:1fr}
-    .panel{max-height:none}
+    .app{grid-template-columns:minmax(0,1fr)}
+    .panel{max-height:48vh;border-right:0;border-bottom:1px solid #cbd5e1}
+    .app.panel-collapsed{grid-template-columns:minmax(0,1fr)}
+    .app.panel-collapsed .panel{display:none}
     .preview-area{min-height:75vh}
+    .header-derecha .estado-editor{display:none}
 }
 
 /* IMPRESIÓN REAL */
@@ -336,13 +334,12 @@ body.imprimir-con-fondo .certificado-fondo{
 
 <body>
 
-<header>
-<div>
-<h1>Rotulador de Certificados</h1>
-<small>Club Atlas · Sistema de impresión</small>
+<header class="app-header">
+<div class="marca-app">
+<button type="button" class="btn-panel" onclick="alternarPanel()" title="Mostrar u ocultar panel de configuración" aria-label="Mostrar u ocultar panel">☰</button>
+<div><h1>Rotulador de Certificados</h1><small>Sistema de impresión</small></div>
 </div>
-
-<div id="medidaEncabezado">Tamaño personalizado</div>
+<div class="header-derecha"><span id="medidaEncabezado">Tamaño personalizado</span><span class="estado-editor">Área de trabajo</span></div>
 </header>
 
 <div class="app">
@@ -519,7 +516,7 @@ Mostrar bordes de los campos
 
 <div class="editor-toolbar" aria-label="Controles de zoom de la página">
 <button type="button" onclick="cambiarZoom(-10)" title="Alejar">−</button>
-<input id="controlZoom" type="range" min="50" max="150" step="5" value="85" oninput="establecerZoom(this.value)" aria-label="Zoom de la página">
+<input id="controlZoom" type="range" min="50" max="200" step="5" value="85" oninput="establecerZoom(this.value)" aria-label="Zoom de la página">
 <button type="button" onclick="cambiarZoom(10)" title="Acercar">+</button>
 <span class="zoom-valor" id="valorZoom">85%</span>
 <span class="zoom-separador"></span>
@@ -786,9 +783,13 @@ function aplicarDimensiones(guardar=true){
     document.getElementById("medidaEncabezado").textContent="Certificado "+anchoCm.toFixed(1)+" × "+altoCm.toFixed(1)+" cm";
     if(guardar)localStorage.setItem("atlasDimensionesV1",JSON.stringify({ancho,alto}));
 }
+function alternarPanel(){
+    document.querySelector(".app").classList.toggle("panel-collapsed");
+    requestAnimationFrame(()=>actualizarEscalaHoja());
+}
 let zoomUsuario=.85;
 function establecerZoom(valor){
-    zoomUsuario=Math.min(1.5,Math.max(.5,Number(valor)/100));
+    zoomUsuario=Math.min(2,Math.max(.5,Number(valor)/100));
     document.getElementById("controlZoom").value=Math.round(zoomUsuario*100);
     document.getElementById("valorZoom").textContent=Math.round(zoomUsuario*100)+"%";
     actualizarEscalaHoja();
@@ -800,7 +801,7 @@ function ajustarAncho(){
     const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
     const area=document.querySelector(".preview-area");
     const porcentaje=Math.floor(((area.clientWidth-115)/(ancho*3.779527559))*100);
-    establecerZoom(Math.min(150,Math.max(50,porcentaje)));
+    establecerZoom(Math.min(200,Math.max(50,porcentaje)));
 }
 function ajustarPagina(){
     const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
