@@ -325,6 +325,17 @@ button{
     }
 
   .certificado-fondo,.regla{display:none!important}
+
+    /* En impresión solo deben salir los nombres y la fecha, nunca los marcos de edición */
+    .texto-certificado,
+    .texto-certificado.arrastrando,
+    .modo-calibracion .texto-certificado{
+        border:0!important;
+        outline:0!important;
+        background:transparent!important;
+        box-shadow:none!important;
+        cursor:default!important;
+    }
 }
 </style>
 </head>
