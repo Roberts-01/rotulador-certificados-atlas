@@ -151,9 +151,16 @@ button{
     background:#e5e7eb;
 }
 
-.preview-area h2{
-    font-size:16px;
-}
+.preview-area h2{font-size:16px}
+.editor-toolbar{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:9px 12px;margin:0 auto 12px;max-width:760px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;box-shadow:0 1px 2px rgba(15,23,42,.08);color:#334155}
+.editor-toolbar button{padding:6px 10px;border:1px solid #cbd5e1;background:#fff;border-radius:4px;font-size:13px;font-weight:500;min-width:34px}
+.editor-toolbar button:hover{background:#e2e8f0}
+.editor-toolbar input[type=range]{width:145px;padding:0;accent-color:#2563eb}
+.zoom-valor{min-width:43px;font-size:12px;font-weight:600;text-align:center}
+.zoom-separador{height:22px;border-left:1px solid #cbd5e1;margin:0 3px}
+.preview-area{background:#303030;padding:18px 22px 42px}
+.hoja-contenedor{min-height:calc(100vh - 155px);padding:36px 42px 40px}
+.hoja{box-shadow:0 2px 12px rgba(0,0,0,.55)}
 
 .nota{
     font-size:11px;
@@ -509,7 +516,15 @@ Mostrar bordes de los campos
 
 <section class="preview-area">
 
-<h2>Vista previa</h2>
+<div class="editor-toolbar" aria-label="Controles de zoom de la página">
+<button type="button" onclick="cambiarZoom(-10)" title="Alejar">−</button>
+<input id="controlZoom" type="range" min="50" max="150" step="5" value="85" oninput="establecerZoom(this.value)" aria-label="Zoom de la página">
+<button type="button" onclick="cambiarZoom(10)" title="Acercar">+</button>
+<span class="zoom-valor" id="valorZoom">85%</span>
+<span class="zoom-separador"></span>
+<button type="button" onclick="ajustarAncho()">Ajustar ancho</button>
+<button type="button" onclick="ajustarPagina()">Ajustar página</button>
+</div>
 
 <div class="nota">
 Área de edición · Hoja blanca ampliada · Medidas reales en centímetros
@@ -770,6 +785,29 @@ function aplicarDimensiones(guardar=true){
     document.getElementById("medidaEncabezado").textContent="Certificado "+anchoCm.toFixed(1)+" × "+altoCm.toFixed(1)+" cm";
     if(guardar)localStorage.setItem("atlasDimensionesV1",JSON.stringify({ancho,alto}));
 }
+let zoomUsuario=.85;
+function establecerZoom(valor){
+    zoomUsuario=Math.min(1.5,Math.max(.5,Number(valor)/100));
+    document.getElementById("controlZoom").value=Math.round(zoomUsuario*100);
+    document.getElementById("valorZoom").textContent=Math.round(zoomUsuario*100)+"%";
+    actualizarEscalaHoja();
+}
+function cambiarZoom(cantidad){
+    establecerZoom(Number(document.getElementById("controlZoom").value)+cantidad);
+}
+function ajustarAncho(){
+    const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
+    const area=document.querySelector(".preview-area");
+    const porcentaje=Math.floor(((area.clientWidth-115)/(ancho*3.779527559))*100);
+    establecerZoom(Math.min(150,Math.max(50,porcentaje)));
+}
+function ajustarPagina(){
+    const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
+    const alto=(parseFloat(document.getElementById("altoCertificado").value)||34)*10;
+    const area=document.querySelector(".preview-area");
+    const porcentaje=Math.floor(Math.min((area.clientWidth-115)/(ancho*3.779527559),(area.clientHeight-180)/(alto*3.779527559))*100);
+    establecerZoom(Math.min(150,Math.max(50,porcentaje)));
+}
 function actualizarEscalaHoja(){
     const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
     const alto=(parseFloat(document.getElementById("altoCertificado").value)||34)*10;
@@ -778,9 +816,8 @@ function actualizarEscalaHoja(){
     const hoja=document.getElementById("hoja");
     if(!area||!marco||!hoja)return;
     const pxPorMm=3.779527559;
-    /* Ajustar al ancho disponible y permitir desplazamiento vertical como en Word */
-    const escala=Math.min(1.15,(area.clientWidth-125)/(ancho*pxPorMm));
-    const segura=Math.max(.30,escala);
+    /* Zoom visual independiente de las dimensiones físicas de impresión */
+    const segura=zoomUsuario;
     document.documentElement.style.setProperty("--escala-hoja",segura);
     const anchoPx=ancho*pxPorMm*segura;
     const altoPx=alto*pxPorMm*segura;
