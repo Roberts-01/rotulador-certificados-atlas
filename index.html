@@ -367,7 +367,7 @@ body.imprimir-con-fondo .certificado-fondo{
 <h3>Modelo y tamaño del certificado</h3>
 <div class="grupo"><label>Nombre del modelo</label><input id="nombreModelo" placeholder="Ej. Certificado de cesión"></div>
 <div class="grupo"><label>Modelos guardados</label><select id="listaModelos"><option value="">Selecciona un modelo guardado</option></select></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="grupo"><label>Ancho (mm)</label><input id="anchoCertificado" type="number" min="30" max="500" step="0.5" value="215"></div><div class="grupo"><label>Alto (mm)</label><input id="altoCertificado" type="number" min="30" max="700" step="0.5" value="350"></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="grupo"><label>Ancho (cm)</label><input id="anchoCertificado" type="number" min="3" max="50" step="0.1" value="21.6"></div><div class="grupo"><label>Alto (cm)</label><input id="altoCertificado" type="number" min="3" max="70" step="0.1" value="34.0"></div></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-reset" onclick="calcularAltoPorImagen()">Calcular alto según imagen</button><button type="button" class="btn-reset" onclick="aplicarDimensiones()">Aplicar tamaño</button></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-guardar" onclick="guardarModelo()">Guardar modelo</button><button type="button" class="btn-reset" onclick="cargarModelo()">Cargar modelo</button></div>
 <button type="button" class="btn-reset" onclick="eliminarModelo()">Eliminar modelo seleccionado</button>
@@ -735,7 +735,7 @@ function cargar(){
     }
 
     const medidas=JSON.parse(localStorage.getItem("atlasDimensionesV1")||"null");
-    if(medidas){document.getElementById("anchoCertificado").value=medidas.ancho;document.getElementById("altoCertificado").value=medidas.alto;}
+    if(medidas){document.getElementById("anchoCertificado").value=(medidas.ancho/10).toFixed(1);document.getElementById("altoCertificado").value=(medidas.alto/10).toFixed(1);}
     aplicarDimensiones(false);actualizarListaModelos();aplicarPosiciones();actualizar();
 }
 
@@ -776,9 +776,11 @@ function mostrarBordes(){
 }
 
 function aplicarDimensiones(guardar=true){
-    const ancho=parseFloat(document.getElementById("anchoCertificado").value);
-    const alto=parseFloat(document.getElementById("altoCertificado").value);
-    if(!Number.isFinite(ancho)||!Number.isFinite(alto)||ancho<30||alto<30||ancho>500||alto>700){alert("Revisa las medidas. Introduce valores válidos en milímetros.");return;}
+    const anchoCm=parseFloat(document.getElementById("anchoCertificado").value);
+    const altoCm=parseFloat(document.getElementById("altoCertificado").value);
+    if(!Number.isFinite(anchoCm)||!Number.isFinite(altoCm)||anchoCm<3||altoCm<3||anchoCm>50||altoCm>70){alert("Revisa las medidas. Introduce valores válidos en centímetros.");return;}
+    const ancho=anchoCm*10;
+    const alto=altoCm*10;
     document.documentElement.style.setProperty("--ancho-certificado",ancho+"mm");
     document.documentElement.style.setProperty("--alto-certificado",alto+"mm");
     hoja.style.width=ancho+"mm";hoja.style.height=alto+"mm";
@@ -786,12 +788,12 @@ function aplicarDimensiones(guardar=true){
     let regla=document.getElementById("reglaImpresion");
     if(!regla){regla=document.createElement("style");regla.id="reglaImpresion";document.head.appendChild(regla);}
     regla.textContent="@page{size:"+ancho+"mm "+alto+"mm;margin:0}";
-    document.getElementById("medidaEncabezado").textContent="Certificado "+ancho+" × "+alto+" mm";
+    document.getElementById("medidaEncabezado").textContent="Certificado "+anchoCm.toFixed(1)+" × "+altoCm.toFixed(1)+" cm";
     if(guardar)localStorage.setItem("atlasDimensionesV1",JSON.stringify({ancho,alto}));
 }
 function actualizarEscalaHoja(){
-    const ancho=parseFloat(document.getElementById("anchoCertificado").value)||215;
-    const alto=parseFloat(document.getElementById("altoCertificado").value)||350;
+    const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
+    const alto=(parseFloat(document.getElementById("altoCertificado").value)||34)*10;
     const area=document.querySelector(".preview-area");
     const marco=document.getElementById("hojaMarco");
     const hoja=document.getElementById("hoja");
@@ -816,7 +818,7 @@ function actualizarEscalaHoja(){
         const marca=document.createElement("span");
         marca.className="marca-regla horizontal";
         marca.style.left=(mm*paso)+"px";
-        marca.textContent=mm;
+        marca.textContent=mm/10;
         horizontal.appendChild(marca);
     }
     for(let mm=0;mm<=alto;mm+=10){
@@ -848,7 +850,9 @@ function guardarModelo(){
     const nombre=document.getElementById("nombreModelo").value.trim();
     if(!nombre){alert("Escribe un nombre para el modelo.");return;}
     const config={};
-    ["anchoCertificado","altoCertificado","x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia"].forEach(id=>config[id]=document.getElementById(id).value);
+    ["x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia"].forEach(id=>config[id]=document.getElementById(id).value);
+    config.anchoCertificado=(parseFloat(document.getElementById("anchoCertificado").value)*10).toString();
+    config.altoCertificado=(parseFloat(document.getElementById("altoCertificado").value)*10).toString();
     const img=document.querySelector(".certificado-fondo");if(img.src.startsWith("data:"))config.imagen=img.src;
     const modelos=obtenerModelos();modelos[nombre]=config;
     try{localStorage.setItem("atlasModelosCertificadoV1",JSON.stringify(modelos));actualizarListaModelos(nombre);alert("Modelo guardado en este navegador.");}
@@ -857,7 +861,7 @@ function guardarModelo(){
 function cargarModelo(){
     const nombre=document.getElementById("listaModelos").value,config=obtenerModelos()[nombre];
     if(!config){alert("Selecciona un modelo guardado.");return;}
-    Object.keys(config).forEach(id=>{if(id!=="imagen"&&document.getElementById(id))document.getElementById(id).value=config[id];});
+    Object.keys(config).forEach(id=>{if(id!=="imagen"&&document.getElementById(id)){const valor=(id==="anchoCertificado"||id==="altoCertificado")?(parseFloat(config[id])/10).toFixed(1):config[id];document.getElementById(id).value=valor;}});
     if(config.imagen)document.querySelector(".certificado-fondo").src=config.imagen;
     aplicarDimensiones(false);aplicarPosiciones();actualizar();document.getElementById("nombreModelo").value=nombre;
 }
