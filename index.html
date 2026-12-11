@@ -205,15 +205,7 @@ button{
     overflow:hidden;
 }
 
-.certificado-fondo{
-    position:absolute;
-    inset:0;
-    width:100%;
-    height:100%;
-    object-fit:fill;
-    opacity:.70;
-    pointer-events:none;
-}
+.certificado-fondo{display:none!important}
 
 .texto-certificado{
     position:absolute;
@@ -320,14 +312,7 @@ button{
         box-shadow:none;
     }
 
-  .certificado-fondo,
-.regla{
-    display:none!important;
-}
-
-body.imprimir-con-fondo .certificado-fondo{
-    display:block!important;
-}
+  .certificado-fondo,.regla{display:none!important}
 }
 </style>
 </head>
@@ -527,10 +512,7 @@ Mostrar bordes de los campos
 <div class="nota">
 Área de edición · Hoja blanca ampliada · Medidas reales en centímetros
 
-    <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
-    <input type="checkbox" id="imprimirFondo" style="width:auto;">
-    Imprimir también el fondo (solo para prueba)
-</label>
+
 </div>
 
 <div class="hoja-contenedor">
@@ -894,17 +876,7 @@ function imprimir(){
 
     aplicarPosiciones();
 
-    const imprimirFondo =
-        document.getElementById("imprimirFondo");
-
-    if(imprimirFondo && imprimirFondo.checked){
-        document.body.classList.add("imprimir-con-fondo");
-    }else{
-        document.body.classList.remove("imprimir-con-fondo");
-    }
-
-    window.addEventListener("afterprint", function limpiarFondo(){document.body.classList.remove("imprimir-con-fondo");window.removeEventListener("afterprint",limpiarFondo);});
-    window.print();
+window.print();
 }
 
 /*
