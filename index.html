@@ -223,6 +223,11 @@ button{
     z-index:10;
     border:0.3mm dashed transparent;
 }
+/* Los textos de la hoja se pueden arrastrar con el puntero */
+.texto-certificado{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.texto-certificado:active{cursor:grabbing}
+.texto-certificado.arrastrando{border:0.3mm dashed #2563eb;background:rgba(219,234,254,.75);z-index:30}
+
 
 .modo-calibracion .texto-certificado{
     border-color:#2563eb;
@@ -395,9 +400,7 @@ button{
 <input id="controlZoom" type="range" min="50" max="200" step="5" value="85" oninput="establecerZoom(this.value)" aria-label="Zoom de la página">
 <button type="button" onclick="cambiarZoom(10)" title="Acercar">+</button>
 <span class="zoom-valor" id="valorZoom">85%</span>
-<span class="zoom-separador"></span>
-<button type="button" onclick="ajustarAncho()">Ajustar ancho</button>
-<button type="button" onclick="ajustarPagina()">Ajustar página</button>
+
 </div>
 
 <div class="nota">
@@ -550,6 +553,48 @@ function aplicarPosiciones(){
     });
 }
 
+function iniciarArrastreCampos(){
+    const hoja=document.getElementById("hoja");
+    if(!hoja)return;
+    campos.forEach(([id,xId,yId])=>{
+        const elemento=document.getElementById(id);
+        if(!elemento)return;
+        elemento.title="Arrastra para mover este campo. Después pulsa Aplicar y guardar posiciones.";
+        elemento.addEventListener("pointerdown",event=>{
+            if(event.button!==0)return;
+            event.preventDefault();
+            const inicioX=event.clientX;
+            const inicioY=event.clientY;
+            const xInput=document.getElementById(xId);
+            const yInput=document.getElementById(yId);
+            const xInicial=parseFloat(xInput.value)||0;
+            const yInicial=parseFloat(yInput.value)||0;
+            elemento.classList.add("arrastrando");
+            elemento.setPointerCapture(event.pointerId);
+            const mover=mov=>{
+                const factor=3.779527559*zoomUsuario;
+                const anchoMm=hoja.offsetWidth/3.779527559;
+                const altoMm=hoja.offsetHeight/3.779527559;
+                const nuevoX=Math.max(0,Math.min(anchoMm-1,xInicial+(mov.clientX-inicioX)/factor));
+                const nuevoY=Math.max(0,Math.min(altoMm-1,yInicial+(mov.clientY-inicioY)/factor));
+                xInput.value=nuevoX.toFixed(1);
+                yInput.value=nuevoY.toFixed(1);
+                elemento.style.left=nuevoX+"mm";
+                elemento.style.top=nuevoY+"mm";
+            };
+            const terminar=()=>{
+                elemento.classList.remove("arrastrando");
+                elemento.removeEventListener("pointermove",mover);
+                elemento.removeEventListener("pointerup",terminar);
+                elemento.removeEventListener("pointercancel",terminar);
+            };
+            elemento.addEventListener("pointermove",mover);
+            elemento.addEventListener("pointerup",terminar);
+            elemento.addEventListener("pointercancel",terminar);
+        });
+    });
+}
+
 function aplicarYGuardar(){
 
     aplicarPosiciones();
@@ -670,19 +715,6 @@ function establecerZoom(valor){
 function cambiarZoom(cantidad){
     establecerZoom(Number(document.getElementById("controlZoom").value)+cantidad);
 }
-function ajustarAncho(){
-    const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
-    const area=document.querySelector(".preview-area");
-    const porcentaje=Math.floor(((area.clientWidth-115)/(ancho*3.779527559))*100);
-    establecerZoom(Math.min(200,Math.max(50,porcentaje)));
-}
-function ajustarPagina(){
-    const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
-    const alto=(parseFloat(document.getElementById("altoCertificado").value)||34)*10;
-    const area=document.querySelector(".preview-area");
-    const porcentaje=Math.floor(Math.min((area.clientWidth-115)/(ancho*3.779527559),(area.clientHeight-180)/(alto*3.779527559))*100);
-    establecerZoom(Math.min(150,Math.max(50,porcentaje)));
-}
 function actualizarEscalaHoja(){
     const ancho=(parseFloat(document.getElementById("anchoCertificado").value)||21.6)*10;
     const alto=(parseFloat(document.getElementById("altoCertificado").value)||34)*10;
@@ -794,6 +826,7 @@ window.print();
 
 document.getElementById("anchoCertificado").addEventListener("change",()=>aplicarDimensiones());
 document.getElementById("altoCertificado").addEventListener("change",()=>aplicarDimensiones());
+iniciarArrastreCampos();
 window.onload=cargar;
 
 </script>
