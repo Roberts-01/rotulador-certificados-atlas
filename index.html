@@ -29,7 +29,7 @@ header small{color:#cbd5e1}
 
 .app{
     display:grid;
-    grid-template-columns:420px 1fr;
+    grid-template-columns:minmax(280px, 310px) minmax(0, 1fr);
     min-height:calc(100vh - 65px);
 }
 
@@ -143,9 +143,11 @@ button{
 }
 
 .preview-area{
-    padding:25px;
+    padding:18px 22px 28px;
     overflow:auto;
+    min-width:0;
     text-align:center;
+    background:#eef1f5;
 }
 
 .preview-area h2{
@@ -161,7 +163,55 @@ button{
 .hoja-contenedor{
     display:flex;
     justify-content:center;
+    align-items:flex-start;
+    width:100%;
+    min-height:calc(100vh - 170px);
+    overflow:auto;
+    padding:8px 8px 24px;
 }
+.hoja-marco{
+    position:relative;
+    flex:none;
+    margin:30px 0 0 30px;
+}
+.hoja{
+    transform:scale(var(--escala-hoja,.55));
+    transform-origin:top left;
+}
+.regla-horizontal{
+    position:absolute;
+    left:0;
+    top:-24px;
+    height:20px;
+    background-color:#f8fafc;
+    border:1px solid #cbd5e1;
+    background-image:repeating-linear-gradient(to right,#64748b 0 1px,transparent 1px var(--paso-mm,2px));
+    background-size:auto 8px;
+    background-repeat:repeat-x;
+    background-position:left bottom;
+}
+.regla-vertical{
+    position:absolute;
+    left:-24px;
+    top:0;
+    width:20px;
+    background-color:#f8fafc;
+    border:1px solid #cbd5e1;
+    background-image:repeating-linear-gradient(to bottom,#64748b 0 1px,transparent 1px var(--paso-mm,2px));
+    background-size:8px auto;
+    background-repeat:repeat-y;
+    background-position:right top;
+}
+.marca-regla{
+    position:absolute;
+    color:#475569;
+    font-size:9px;
+    line-height:1;
+    white-space:nowrap;
+}
+.marca-regla.horizontal{top:2px;transform:translateX(-50%)}
+.marca-regla.vertical{left:2px;transform:translateY(-50%)}
+
 
 .hoja{
     position:relative;
@@ -169,8 +219,8 @@ button{
     height:var(--alto-certificado,350mm);
     background:white;
     box-shadow:0 5px 25px rgba(0,0,0,.2);
-    transform:scale(.55);
-    transform-origin:top center;
+    transform:scale(var(--escala-hoja,.55));
+    transform-origin:top left;
     overflow:hidden;
 }
 
@@ -231,8 +281,10 @@ button{
     width:auto;
 }
 
-@media(max-width:1000px){
+@media(max-width:900px){
     .app{grid-template-columns:1fr}
+    .panel{max-height:none}
+    .preview-area{min-height:75vh}
 }
 
 /* IMPRESIÓN REAL */
@@ -268,7 +320,12 @@ button{
 
     .hoja-contenedor{
         display:block;
+        min-height:0;
+        padding:0;
+        overflow:visible;
     }
+    .hoja-marco{margin:0!important;width:auto!important;height:auto!important}
+    .regla-horizontal,.regla-vertical{display:none!important}
 
     .hoja{
         transform:none!important;
@@ -485,7 +542,9 @@ La imagen del certificado es solamente una referencia y NO se imprime.
 </div>
 
 <div class="hoja-contenedor">
-
+<div class="hoja-marco" id="hojaMarco">
+<div class="regla-horizontal" id="reglaHorizontal"></div>
+<div class="regla-vertical" id="reglaVertical"></div>
 <div class="hoja modo-calibracion" id="hoja">
 
 <img
@@ -501,7 +560,7 @@ class="certificado-fondo">
 <div class="texto-certificado" id="textoFecha">Fecha</div>
 
 </div>
-
+</div>
 </div>
 
 </section>
@@ -723,13 +782,53 @@ function aplicarDimensiones(guardar=true){
     document.documentElement.style.setProperty("--ancho-certificado",ancho+"mm");
     document.documentElement.style.setProperty("--alto-certificado",alto+"mm");
     hoja.style.width=ancho+"mm";hoja.style.height=alto+"mm";
-    hoja.style.marginBottom=(-alto*3.7795*0.45)+"px";
+    actualizarEscalaHoja();
     let regla=document.getElementById("reglaImpresion");
     if(!regla){regla=document.createElement("style");regla.id="reglaImpresion";document.head.appendChild(regla);}
     regla.textContent="@page{size:"+ancho+"mm "+alto+"mm;margin:0}";
     document.getElementById("medidaEncabezado").textContent="Certificado "+ancho+" × "+alto+" mm";
     if(guardar)localStorage.setItem("atlasDimensionesV1",JSON.stringify({ancho,alto}));
 }
+function actualizarEscalaHoja(){
+    const ancho=parseFloat(document.getElementById("anchoCertificado").value)||215;
+    const alto=parseFloat(document.getElementById("altoCertificado").value)||350;
+    const area=document.querySelector(".preview-area");
+    const marco=document.getElementById("hojaMarco");
+    const hoja=document.getElementById("hoja");
+    if(!area||!marco||!hoja)return;
+    const pxPorMm=3.779527559;
+    const escala=Math.min(1,(area.clientWidth-115)/(ancho*pxPorMm),(window.innerHeight-190)/(alto*pxPorMm));
+    const segura=Math.max(.25,escala);
+    document.documentElement.style.setProperty("--escala-hoja",segura);
+    const anchoPx=ancho*pxPorMm*segura;
+    const altoPx=alto*pxPorMm*segura;
+    marco.style.width=anchoPx+"px";
+    marco.style.height=altoPx+"px";
+    const paso=pxPorMm*segura;
+    document.documentElement.style.setProperty("--paso-mm",paso+"px");
+    const horizontal=document.getElementById("reglaHorizontal");
+    const vertical=document.getElementById("reglaVertical");
+    horizontal.style.width=anchoPx+"px";
+    vertical.style.height=altoPx+"px";
+    horizontal.innerHTML="";
+    vertical.innerHTML="";
+    for(let mm=0;mm<=ancho;mm+=10){
+        const marca=document.createElement("span");
+        marca.className="marca-regla horizontal";
+        marca.style.left=(mm*paso)+"px";
+        marca.textContent=mm;
+        horizontal.appendChild(marca);
+    }
+    for(let mm=0;mm<=alto;mm+=10){
+        const marca=document.createElement("span");
+        marca.className="marca-regla vertical";
+        marca.style.top=(mm*paso)+"px";
+        marca.textContent=mm;
+        vertical.appendChild(marca);
+    }
+}
+window.addEventListener("resize",actualizarEscalaHoja);
+
 function calcularAltoPorImagen(){
     const img=document.querySelector(".certificado-fondo");
     const ancho=parseFloat(document.getElementById("anchoCertificado").value);
