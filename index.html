@@ -143,11 +143,12 @@ button{
 }
 
 .preview-area{
-    padding:18px 22px 28px;
+    padding:22px 26px 42px;
     overflow:auto;
     min-width:0;
+    min-height:calc(100vh - 65px);
     text-align:center;
-    background:#eef1f5;
+    background:#e5e7eb;
 }
 
 .preview-area h2{
@@ -161,56 +162,34 @@ button{
 }
 
 .hoja-contenedor{
-    display:flex;
-    justify-content:center;
-    align-items:flex-start;
-    width:100%;
-    min-height:calc(100vh - 170px);
-    overflow:auto;
-    padding:8px 8px 24px;
+    display:flex;justify-content:center;align-items:flex-start;width:100%;
+    min-height:calc(100vh - 125px);overflow:visible;padding:34px 34px 30px;
 }
-.hoja-marco{
-    position:relative;
-    flex:none;
-    margin:30px 0 0 30px;
-}
+.hoja-marco{position:relative;flex:none;margin:0}
 .hoja{
     transform:scale(var(--escala-hoja,.55));
     transform-origin:top left;
 }
+/* Reglas tipo Word: cinta oscura, marcas milimétricas y números en cm */
 .regla-horizontal{
-    position:absolute;
-    left:0;
-    top:-24px;
-    height:20px;
-    background-color:#f8fafc;
-    border:1px solid #cbd5e1;
-    background-image:repeating-linear-gradient(to right,#64748b 0 1px,transparent 1px var(--paso-mm,2px));
-    background-size:auto 8px;
-    background-repeat:repeat-x;
-    background-position:left bottom;
+    position:absolute;left:0;top:-30px;height:27px;
+    background-color:#252525;border:1px solid #111;border-bottom:0;
+    background-image:
+      repeating-linear-gradient(to right,transparent 0,transparent calc(var(--paso-mm,1px) - 1px),#b8b8b8 calc(var(--paso-mm,1px) - 1px),#b8b8b8 var(--paso-mm,1px)),
+      repeating-linear-gradient(to right,transparent 0,transparent calc(var(--paso-mm,1px)*5 - 1px),#e2e2e2 calc(var(--paso-mm,1px)*5 - 1px),#e2e2e2 calc(var(--paso-mm,1px)*5));
+    background-size:auto 7px,auto 12px;background-repeat:repeat-x;background-position:left bottom;
 }
 .regla-vertical{
-    position:absolute;
-    left:-24px;
-    top:0;
-    width:20px;
-    background-color:#f8fafc;
-    border:1px solid #cbd5e1;
-    background-image:repeating-linear-gradient(to bottom,#64748b 0 1px,transparent 1px var(--paso-mm,2px));
-    background-size:8px auto;
-    background-repeat:repeat-y;
-    background-position:right top;
+    position:absolute;left:-30px;top:0;width:27px;
+    background-color:#252525;border:1px solid #111;border-right:0;
+    background-image:
+      repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--paso-mm,1px) - 1px),#b8b8b8 calc(var(--paso-mm,1px) - 1px),#b8b8b8 var(--paso-mm,1px)),
+      repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--paso-mm,1px)*5 - 1px),#e2e2e2 calc(var(--paso-mm,1px)*5 - 1px),#e2e2e2 calc(var(--paso-mm,1px)*5));
+    background-size:7px auto,12px auto;background-repeat:repeat-y;background-position:right top;
 }
-.marca-regla{
-    position:absolute;
-    color:#475569;
-    font-size:9px;
-    line-height:1;
-    white-space:nowrap;
-}
-.marca-regla.horizontal{top:2px;transform:translateX(-50%)}
-.marca-regla.vertical{left:2px;transform:translateY(-50%)}
+.marca-regla{position:absolute;color:#fff;font-size:9px;line-height:1;white-space:nowrap;font-family:Arial,Helvetica,sans-serif}
+.marca-regla.horizontal{top:3px;transform:translateX(-50%)}
+.marca-regla.vertical{left:3px;transform:translateY(-50%)}
 
 
 .hoja{
@@ -371,7 +350,7 @@ body.imprimir-con-fondo .certificado-fondo{
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-reset" onclick="calcularAltoPorImagen()">Calcular alto según imagen</button><button type="button" class="btn-reset" onclick="aplicarDimensiones()">Aplicar tamaño</button></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn-guardar" onclick="guardarModelo()">Guardar modelo</button><button type="button" class="btn-reset" onclick="cargarModelo()">Cargar modelo</button></div>
 <button type="button" class="btn-reset" onclick="eliminarModelo()">Eliminar modelo seleccionado</button>
-<div class="ayuda">Introduce las medidas reales del certificado en milímetros. El cálculo desde la imagen conserva su proporción, pero no puede conocer por sí solo el tamaño físico real del papel.</div>
+<div class="ayuda">Introduce las medidas reales del certificado en centímetros. La hoja se amplía para facilitar la colocación; la impresión conserva las dimensiones físicas exactas.</div>
 </div>
 
 <div class="grupo">
@@ -533,7 +512,7 @@ Mostrar bordes de los campos
 <h2>Vista previa</h2>
 
 <div class="nota">
-La imagen del certificado es solamente una referencia y NO se imprime.
+Área de edición · Hoja blanca ampliada · Medidas reales en centímetros
 
     <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
     <input type="checkbox" id="imprimirFondo" style="width:auto;">
@@ -799,8 +778,9 @@ function actualizarEscalaHoja(){
     const hoja=document.getElementById("hoja");
     if(!area||!marco||!hoja)return;
     const pxPorMm=3.779527559;
-    const escala=Math.min(1,(area.clientWidth-115)/(ancho*pxPorMm),(window.innerHeight-190)/(alto*pxPorMm));
-    const segura=Math.max(.25,escala);
+    /* Ajustar al ancho disponible y permitir desplazamiento vertical como en Word */
+    const escala=Math.min(1.15,(area.clientWidth-125)/(ancho*pxPorMm));
+    const segura=Math.max(.30,escala);
     document.documentElement.style.setProperty("--escala-hoja",segura);
     const anchoPx=ancho*pxPorMm*segura;
     const altoPx=alto*pxPorMm*segura;
