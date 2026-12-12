@@ -796,6 +796,7 @@ function iniciarArrastreCampos(){
                 elemento.removeEventListener("pointermove",mover);
                 elemento.removeEventListener("pointerup",terminar);
                 elemento.removeEventListener("pointercancel",terminar);
+                programarGuardado();
             };
             elemento.addEventListener("pointermove",mover);
             elemento.addEventListener("pointerup",terminar);
@@ -805,29 +806,9 @@ function iniciarArrastreCampos(){
 }
 
 function aplicarYGuardar(){
-
     aplicarPosiciones();
-
-    const config={};
-
-    [
-        "x1","y1",
-        "x2","y2",
-        "x3","y3",
-        "x4","y4",
-        "xf","yf",
-        "tamano","tipografia"
-    ].forEach(id=>{
-        config[id]=
-            document.getElementById(id).value;
-    });
-
-    localStorage.setItem(
-        "atlasPosicionesV2",
-        JSON.stringify(config)
-    );
-
-    alert("Posiciones guardadas correctamente.");
+    // Guarda el documento completo: nombres, fecha, medidas, coordenadas y formato.
+    guardarTrabajoCompleto(true,true);
 }
 
 function cargar(){
