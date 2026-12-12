@@ -1050,6 +1050,11 @@ function crearObjetoInsertado(el){
 }
 
 /* Funciones de la cinta: conectadas a los campos reales del certificado */
+function activarPestana(nombre){
+ document.querySelectorAll(".ribbon-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===nombre));
+ document.querySelectorAll(".ribbon-page").forEach(p=>p.classList.toggle("active",p.id==="ribbon-"+nombre));
+}
+
 let campoActivoRibbon=null;
 function activarPestana(nombre){
  document.querySelectorAll(".ribbon-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===nombre));
@@ -1170,10 +1175,11 @@ function actualizarDiccionarioEnCampos(){
  if(estado)estado.textContent=lista.length+" nombre(s) guardado(s) en este navegador. Los nombres guardados se excluyen de la revisión automática.";
 }
 function revisarOrtografiaNativa(){
- const camposNombre=["nombre1","nombre2","nombre3","nombre4"];
- camposNombre.forEach(id=>{const el=document.getElementById(id);el.spellcheck=true;el.lang="es";});
- const activo=document.querySelector(".panel input:focus")||document.getElementById("nombre1");activo.focus();
- alert("La revisión utiliza el corrector del navegador. Haz clic derecho sobre una palabra subrayada para ver sugerencias y elegir la correcta. Los nombres propios pueden no aparecer en el diccionario.");
+ const camposNombre=["nombre1","nombre2","nombre3","nombre4"].map(id=>document.getElementById(id)).filter(Boolean);
+ camposNombre.forEach(el=>{el.spellcheck=true;el.lang="es-MX";});
+ const activo=document.querySelector(".panel input:focus")||camposNombre.find(el=>el.value.trim())||camposNombre[0];
+ if(activo){activo.focus();mostrarSugerenciasNombre(activo);}
+ alert("La revisión ortográfica utiliza el diccionario español de tu navegador. Haz clic derecho sobre una palabra subrayada para ver sus sugerencias. Para nombres extranjeros, guarda primero su escritura correcta en «Guardar nombre conocido»; después aparecerán como sugerencias cuando escribas una variante parecida.");
 }
 function agregarNombreDiccionario(){
  const activo=document.activeElement;
