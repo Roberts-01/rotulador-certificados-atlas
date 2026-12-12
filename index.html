@@ -422,6 +422,17 @@ button{
 #estadoGuardado{font-size:10px;color:#cbd5e1;white-space:nowrap}
 .ribbon-tabs{gap:3px}
 
+
+/* Correcciones funcionales de formato, inserción y revisión */
+.objeto-imagen{display:inline-block;position:absolute;box-sizing:border-box;width:65mm;min-width:12mm;min-height:8mm;height:auto;overflow:visible}
+.objeto-imagen img{display:block;width:100%;height:auto;max-width:none;max-height:none;object-fit:contain;pointer-events:none}
+.objeto-imagen[style*="height:"] img{height:100%;width:100%;object-fit:fill}
+.grupo{position:relative}
+.sugerencias-nombre{position:absolute;z-index:100;left:0;right:0;top:100%;padding:7px;background:#fff;border:1px solid #93a4ba;border-radius:6px;box-shadow:0 5px 18px #0002;display:flex;flex-direction:column;gap:3px}
+.sugerencias-nombre small{font-size:10px;color:#475569;padding:2px 4px}
+.sugerencias-nombre button{border:0;background:#f1f5f9;color:#0f172a;text-align:left;padding:6px 8px;border-radius:4px;font-size:12px}
+.sugerencias-nombre button:hover{background:#dbeafe}
+
 </style>
 </head>
 
@@ -522,25 +533,25 @@ button{
 <h3>Datos que se imprimirán</h3>
 <p class="ayuda coordenadas-ayuda">Ajusta la posición de cada texto: <strong>Ancho (X)</strong> controla el desplazamiento horizontal y <strong>Alto (Y)</strong> controla el desplazamiento vertical. Las medidas están en milímetros.</p>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre1">Nombre 1</label><input id="nombre1" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 1"></div>
+<div class="grupo"><label for="nombre1">Nombre 1</label><input lang="es-MX" spellcheck="true" id="nombre1"   oninput="actualizar()" placeholder="Nombre 1"></div>
 <div class="medidas-campo">
 <div><label for="x1">Ancho (X) (mm)</label><input id="x1" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y1">Alto (Y) (mm)</label><input id="y1" type="number" step="0.5" value="170" oninput="aplicarPosiciones()"></div>
 </div></div>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre2">Nombre 2</label><input id="nombre2" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 2"></div>
+<div class="grupo"><label for="nombre2">Nombre 2</label><input lang="es-MX" spellcheck="true" id="nombre2"   oninput="actualizar()" placeholder="Nombre 2"></div>
 <div class="medidas-campo">
 <div><label for="x2">Ancho (X) (mm)</label><input id="x2" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y2">Alto (Y) (mm)</label><input id="y2" type="number" step="0.5" value="215" oninput="aplicarPosiciones()"></div>
 </div></div>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre3">Nombre 3</label><input id="nombre3" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 3"></div>
+<div class="grupo"><label for="nombre3">Nombre 3</label><input lang="es-MX" spellcheck="true" id="nombre3"   oninput="actualizar()" placeholder="Nombre 3"></div>
 <div class="medidas-campo">
 <div><label for="x3">Ancho (X) (mm)</label><input id="x3" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y3">Alto (Y) (mm)</label><input id="y3" type="number" step="0.5" value="260" oninput="aplicarPosiciones()"></div>
 </div></div>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre4">Nombre 4</label><input id="nombre4" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 4"></div>
+<div class="grupo"><label for="nombre4">Nombre 4</label><input lang="es-MX" spellcheck="true" id="nombre4"   oninput="actualizar()" placeholder="Nombre 4"></div>
 <div class="medidas-campo">
 <div><label for="x4">Ancho (X) (mm)</label><input id="x4" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y4">Alto (Y) (mm)</label><input id="y4" type="number" step="0.5" value="305" oninput="aplicarPosiciones()"></div>
@@ -725,8 +736,8 @@ function aplicarPosiciones(){
 
         elemento.style.left=x+"mm";
         elemento.style.top=y+"mm";
-        elemento.style.fontSize=tam+"mm";
-        elemento.style.fontFamily=fuente;
+        if(!elemento.style.fontSize)elemento.style.fontSize=tam+"mm";
+        if(!elemento.style.fontFamily)elemento.style.fontFamily=fuente;
 
     });
 }
@@ -1037,15 +1048,102 @@ function crearObjetoInsertado(el){
  contadorObjetos++;el.style.left="25mm";el.style.top=(25+contadorObjetos*5)+"mm";
  document.getElementById("hoja").appendChild(el);conectarObjetoInsertado(el);seleccionarObjeto(el);programarGuardado();return el;
 }
+
+/* Funciones de la cinta: conectadas a los campos reales del certificado */
+let campoActivoRibbon=null;
+function activarPestana(nombre){
+ document.querySelectorAll(".ribbon-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===nombre));
+ document.querySelectorAll(".ribbon-page").forEach(p=>p.classList.toggle("active",p.id==="ribbon-"+nombre));
+}
+function obtenerCamposTextoRibbon(){
+ return ["texto1","texto2","texto3","texto4","textoFecha"].map(id=>document.getElementById(id)).filter(Boolean);
+}
+function obtenerObjetivosFormato(){
+ if(campoActivoRibbon&&document.getElementById("hoja").contains(campoActivoRibbon))return [campoActivoRibbon];
+ return obtenerCamposTextoRibbon();
+}
+function aplicarFormatoRibbon(propiedad,valor){
+ const objetivos=obtenerObjetivosFormato();
+ objetivos.forEach(el=>{el.style[propiedad]=valor;});
+ if(propiedad==="fontFamily"){const f=document.getElementById("tipografia");if(f)f.value=valor;}
+ if(propiedad==="fontSize"){
+  const mm=parseFloat(valor);const t=document.getElementById("tamano");
+  if(t&&Number.isFinite(mm))t.value=mm;
+ }
+ programarGuardado();
+}
+function alternarFormato(tipo){
+ const objetivos=obtenerObjetivosFormato();
+ if(!objetivos.length)return;
+ const prop=tipo==="bold"?"fontWeight":tipo==="italic"?"fontStyle":"textDecoration";
+ const actual=getComputedStyle(objetivos[0])[prop];
+ const valor=tipo==="bold"?(actual==="bold"||Number(actual)>=600?"normal":"bold"):tipo==="italic"?(actual==="italic"?"normal":"italic"):(actual.includes("underline")?"none":"underline");
+ aplicarFormatoRibbon(prop,valor);
+}
+function cambiarMayusculas(tipo){
+ aplicarFormatoRibbon("textTransform",tipo==="upper"?"uppercase":"lowercase");
+}
+function deshacerFormato(){
+ obtenerCamposTextoRibbon().forEach(el=>{el.style.fontWeight="normal";el.style.fontStyle="normal";el.style.textDecoration="none";el.style.textTransform="none";el.style.color="#000000";el.style.textAlign="left";});
+ const c=document.getElementById("ribbonColor");if(c)c.value="#000000";
+ programarGuardado();
+}
+document.addEventListener("click",event=>{
+ const campo=event.target.closest(".texto-certificado");
+ if(campo)campoActivoRibbon=campo;
+});
+document.addEventListener("change",event=>{
+ if(event.target&&event.target.id==="tamano"){
+  const n=Math.max(1,Math.min(30,parseFloat(event.target.value)||4));
+  event.target.value=n;
+  aplicarFormatoRibbon("fontSize",n+"mm");
+ }
+});
+/* Corrector: usa el corrector español del navegador y un diccionario personal local para nombres propios. */
+function distanciaEdicion(a,b){
+ a=a.toLocaleLowerCase("es");b=b.toLocaleLowerCase("es");
+ const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let i=0;i<=a.length;i++)d[i][0]=i;
+ for(let j=0;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[a.length][b.length];
+}
+function mostrarSugerenciasNombre(campo){
+ document.querySelectorAll(".sugerencias-nombre").forEach(el=>el.remove());
+ const valor=campo.value.trim();if(valor.length<3)return;
+ const palabras=obtenerDiccionarioPersonal();
+ const candidatos=palabras.map(nombre=>({nombre,dist:distanciaEdicion(valor,nombre)})).filter(x=>x.dist>0&&x.dist<=Math.max(1,Math.floor(valor.length/4))).sort((a,b)=>a.dist-b.dist).slice(0,5);
+ if(!candidatos.length)return;
+ const caja=document.createElement("div");caja.className="sugerencias-nombre";caja.setAttribute("role","listbox");
+ const titulo=document.createElement("small");titulo.textContent="¿Quisiste escribir?";caja.appendChild(titulo);
+ candidatos.forEach(item=>{
+  const btn=document.createElement("button");btn.type="button";btn.textContent=item.nombre;
+  btn.addEventListener("click",()=>{campo.value=item.nombre;campo.dispatchEvent(new Event("input",{bubbles:true}));caja.remove();campo.focus();});
+  caja.appendChild(btn);
+ });
+ campo.parentElement.appendChild(caja);
+}
+document.addEventListener("input",event=>{
+ const campo=event.target;
+ if(campo&&/^nombre[1-4]$/.test(campo.id))mostrarSugerenciasNombre(campo);
+});
+function revisarOrtografiaNativa(){
+ const campos=["nombre1","nombre2","nombre3","nombre4"].map(id=>document.getElementById(id)).filter(Boolean);
+ campos.forEach(c=>{c.spellcheck=true;c.lang="es-MX";});
+ const primero=campos.find(c=>c.value.trim());
+ if(primero){primero.focus();mostrarSugerenciasNombre(primero);}
+ alert("La revisión ortográfica depende del diccionario español instalado en tu navegador. Si una palabra aparece subrayada, haz clic derecho para ver sus correcciones. Las sugerencias propias de nombres extranjeros aparecen cuando guardas su escritura correcta en «Guardar nombre conocido».");
+}
+
 function insertarImagenRibbon(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
  iniciarAccion();
  const reader=new FileReader();reader.onload=e=>{
-  const wrap=document.createElement("div");wrap.className="objeto-imagen";
-  const img=document.createElement("img");img.src=e.target.result;img.alt=file.name;
+  const wrap=document.createElement("div");wrap.className="objeto-imagen";wrap.style.width="65mm";wrap.style.height="auto";
+  const img=document.createElement("img");img.src=e.target.result;img.alt=file.name;img.style.width="100%";img.style.height="auto";img.style.display="block";
   wrap.appendChild(img);crearObjetoInsertado(wrap);terminarAccion();
  };
- reader.onerror=()=>{capturaAccion=null;alert("No se pudo cargar la imagen.");};
+ reader.onerror=()=>{capturaAccion=null;alert("No se pudo cargar la imagen. Intenta con un archivo JPG o PNG.");};
  reader.readAsDataURL(file);event.target.value="";
 }
 function insertarForma(tipo){
@@ -1189,7 +1287,7 @@ document.addEventListener("keydown",event=>{
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();guardarTrabajoCompleto(true);}
 });
 
-window.onload=()=>{cargar();cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();};
+window.onload=()=>{cargar();cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();document.querySelectorAll(".texto-certificado").forEach(el=>el.addEventListener("click",()=>campoActivoRibbon=el));const t=document.getElementById("tamano"),f=document.getElementById("tipografia");if(t&&f){const el=document.getElementById("texto1");if(el){t.value=parseFloat(getComputedStyle(el).fontSize)/3.779527559||4;}}};
 
 </script>
 
