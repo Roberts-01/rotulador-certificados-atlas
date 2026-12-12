@@ -1292,9 +1292,13 @@ function guardarTrabajoCompleto(mostrarMensaje=false,manual=true){
    const el=document.getElementById(id);if(el)estilos[id]=el.getAttribute("style")||"";
   });
   const trabajo={version:1,campos,estilos,objetos,fondo:fondo?fondo.src:"certificado.jpg",zoom:zoomUsuario,fechaGuardado:new Date().toISOString()};
-  localStorage.setItem(CLAVE_TRABAJO,JSON.stringify(trabajo));
-  if(manual&&!autoguardadoActivo())localStorage.setItem(CLAVE_GUARDADO_MANUAL,"true");
-  actualizarEstadoGuardado(autoguardadoActivo()?"Autoguardado activo · Guardado":"Guardado manualmente");
+  const contenido=JSON.stringify(trabajo);
+  localStorage.setItem(CLAVE_TRABAJO,contenido);
+  // El guardado manual siempre habilita la recuperación, aunque el autoguardado esté apagado.
+  if(manual)localStorage.setItem(CLAVE_GUARDADO_MANUAL,"true");
+  const verificacion=localStorage.getItem(CLAVE_TRABAJO);
+  if(verificacion!==contenido)throw new Error("No se pudo verificar el guardado en este navegador.");
+  actualizarEstadoGuardado(autoguardadoActivo()?"Autoguardado activo · Guardado":"Guardado manualmente · Recuperación habilitada");
   if(mostrarMensaje)alert("Trabajo guardado. "+(autoguardadoActivo()?"El autoguardado está activo y recuperará estos cambios al volver a abrir.":"Se guardó esta versión manualmente y se recuperará al volver a abrir."));
   return true;
  }catch(error){
@@ -1305,10 +1309,13 @@ function guardarTrabajoCompleto(mostrarMensaje=false,manual=true){
 }
 function cargarTrabajoCompleto(){
  try{
-  const permitido=autoguardadoActivo()||localStorage.getItem(CLAVE_GUARDADO_MANUAL)==="true";
-  if(!permitido){actualizarEstadoGuardado("Autoguardado desactivado");return;}
+  // La recuperación no depende del interruptor de autoguardado.
+  // Si existe un documento guardado manualmente, siempre se restaura.
   const trabajo=JSON.parse(localStorage.getItem(CLAVE_TRABAJO)||"null");
-  if(!trabajo||trabajo.version!==1)return;
+  if(!trabajo||trabajo.version!==1){
+   actualizarEstadoGuardado(autoguardadoActivo()?"Autoguardado activo · Sin copia guardada":"Sin trabajo guardado");
+   return;
+  }
   Object.entries(trabajo.campos||{}).forEach(([id,valor])=>{
    const el=document.getElementById(id);if(el){if(el.type==="checkbox")el.checked=!!valor;else el.value=valor;}
   });
