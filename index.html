@@ -831,10 +831,13 @@ function aplicarYGuardar(){
 
 function cargar(){
 
-    const datos =
-        localStorage.getItem(
-            "atlasPosicionesV2"
-        );
+    const recuperarPreferenciasGuardadas =
+        localStorage.getItem("rotuladorAutoguardadoActivo")==="true" ||
+        localStorage.getItem("rotuladorTrabajoGuardadoManualmente")==="true";
+
+    const datos = recuperarPreferenciasGuardadas
+        ? localStorage.getItem("atlasPosicionesV2")
+        : null;
 
     if(datos){
 
@@ -852,7 +855,7 @@ function cargar(){
         });
     }
 
-    const medidas=JSON.parse(localStorage.getItem("atlasDimensionesV1")||"null");
+    const medidas=recuperarPreferenciasGuardadas?JSON.parse(localStorage.getItem("atlasDimensionesV1")||"null"):null;
     if(medidas){document.getElementById("anchoCertificado").value=(medidas.ancho/10).toFixed(1);document.getElementById("altoCertificado").value=(medidas.alto/10).toFixed(1);}
     aplicarDimensiones(false);actualizarListaModelos();aplicarPosiciones();actualizar();
 }
