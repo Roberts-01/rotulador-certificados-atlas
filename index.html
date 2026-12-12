@@ -638,6 +638,7 @@ class="certificado-fondo">
 
 </div>
 
+<script src="vendor/typo.js"></script>
 <script>
 
 const campos = [
@@ -1135,11 +1136,29 @@ function distanciaEdicion(a,b){
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
  return d[a.length][b.length];
 }
-const DICCIONARIO_ES_ACENTOS=[
- "González","Martínez","Rodríguez","Hernández","López","Pérez","Sánchez","Ramírez","García","Díaz","Jiménez","Álvarez","Muñoz","Núñez","Gutiérrez","Vázquez","Méndez","Cárdenas","Cortés","Benítez","Iñíguez","León","Marín","Ríos","Suárez",
- "Gómez","Ávila","Dávila","Vázquez","Enríquez","Félix","Céspedes","Córdova","Córdoba","Báez","Bañuelos","Ochoa","Del Río","De León","Esquivel","Figueroa","Hinojosa","Ibarra","Jaén","Lara","Márquez","Méndez","Molina","Montes","Nájera","Ordóñez","Páez","Peña","Quiñónez","Ramón","Reyes","Rincón","Sáenz","Saldaña","Santamaría","Téllez","Treviño","Valdés","Velázquez","Yáñez","Zúñiga","Zaragoza",
- "Cecilia","María","José","Ángel","Sofía","Lucía","Andrés","Joaquín","Nicolás","Sebastián","Tomás","Óscar","Raúl","Iván","Mónica","Héctor","Fabián","Adrián","Martín","Emilio","René","Noé","Jesús","Abel","Agustín","Álvaro","Bárbara","Belén","César","Damián","Édgar","Elías","Félix","Inés","Iñaki","Julián","León","Máximo","Moisés","Ramón","Rocío","Rubén","Salomé","Verónica"
-];
+let correctorHunspell=null;
+let estadoCargaCorrector="pendiente";
+async function iniciarCorrectorHunspell(){
+ const estado=document.getElementById("estadoDiccionario");
+ try{
+  estadoCargaCorrector="cargando";
+  if(estado)estado.textContent="Cargando diccionario español completo…";
+  const [respuestaAff,respuestaDic]=await Promise.all([
+   fetch("diccionarios/es_ES.aff"),
+   fetch("diccionarios/es_ES.dic")
+  ]);
+  if(!respuestaAff.ok||!respuestaDic.ok)throw new Error("No se pudieron descargar los archivos del diccionario.");
+  const [affData,dicData]=await Promise.all([respuestaAff.text(),respuestaDic.text()]);
+  if(typeof Typo==="undefined")throw new Error("No se cargó el motor de corrección.");
+  correctorHunspell=new Typo("es_ES",affData,dicData);
+  estadoCargaCorrector="listo";
+  actualizarDiccionarioEnCampos();
+ }catch(error){
+  estadoCargaCorrector="error";
+  if(estado)estado.textContent="No se pudo cargar el corrector. Revisa tu conexión y vuelve a abrir la plataforma.";
+  console.error("Error al iniciar Hunspell:",error);
+ }
+}
 function normalizarOrtografia(texto){
  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
 }
@@ -1148,33 +1167,43 @@ function conservarMayusculas(original,corregida){
  if(original[0]===original[0].toLocaleUpperCase("es"))return corregida.charAt(0).toLocaleUpperCase("es")+corregida.slice(1);
  return corregida;
 }
-function obtenerCorreccionAcentos(texto){
- const mapa=new Map(DICCIONARIO_ES_ACENTOS.map(p=>[normalizarOrtografia(p),p]));
- const personalizados=obtenerDiccionarioPersonal();
- personalizados.forEach(p=>mapa.set(normalizarOrtografia(p),p));
- let cambio=false;
- const corregido=texto.replace(/[\p{L}]+/gu,palabra=>{
-  const forma=mapa.get(normalizarOrtografia(palabra));
-  if(forma&&forma!==palabra){cambio=true;return conservarMayusculas(palabra,forma);}
-  return palabra;
- });
- return cambio?corregido:null;
+function palabraEsPersonalizada(palabra){
+ return obtenerDiccionarioPersonal().some(nombre=>normalizarOrtografia(nombre)===normalizarOrtografia(palabra));
+}
+function obtenerSugerenciasHunspell(texto){
+ if(!correctorHunspell||!correctorHunspell.loaded)return [];
+ const sugerencias=[];
+ const tokens=[...texto.matchAll(/[\p{L}]+/gu)];
+ for(const tokenMatch of tokens){
+  const palabra=tokenMatch[0];
+  if(palabra.length<2||correctorHunspell.check(palabra)||palabraEsPersonalizada(palabra))continue;
+  let opciones=[];
+  try{opciones=correctorHunspell.suggest(palabra,5)||[];}catch(error){console.warn("No se pudo sugerir:",palabra,error);}
+  opciones.forEach(opcion=>{
+   const forma=conservarMayusculas(palabra,opcion);
+   const textoCompleto=texto.slice(0,tokenMatch.index)+forma+texto.slice(tokenMatch.index+palabra.length);
+   if(textoCompleto!==texto&&!sugerencias.includes(textoCompleto))sugerencias.push(textoCompleto);
+  });
+  if(sugerencias.length>=5)break;
+ }
+ return sugerencias.slice(0,5);
 }
 function mostrarSugerenciasNombre(campo){
- document.querySelectorAll(".sugerencias-nombre").forEach(el=>el.remove());
+ const anterior=campo.parentElement.querySelector(".sugerencias-nombre");
+ if(anterior)anterior.remove();
  const valor=campo.value.trim();if(valor.length<3)return;
- const candidatos=[];
- const corregido=obtenerCorreccionAcentos(valor);
- if(corregido&&corregido!==valor)candidatos.push(corregido);
- const personales=obtenerDiccionarioPersonal();
- personales.forEach(nombre=>{
-  const dist=distanciaEdicion(normalizarOrtografia(valor),normalizarOrtografia(nombre));
-  if(dist>0&&dist<=Math.max(1,Math.floor(valor.length/5))&&!candidatos.includes(nombre))candidatos.push(nombre);
- });
+ let candidatos=obtenerSugerenciasHunspell(valor);
+ if(!candidatos.length&&estadoCargaCorrector!=="listo"){
+  const palabrasAcentuadas=["González","Martínez","Rodríguez","Hernández","López","Pérez","Sánchez","Ramírez","García","Díaz","Jiménez","Álvarez","Muñoz","Núñez","Gutiérrez","Vázquez","Méndez","Cárdenas","Cortés","Benítez","León","Marín","Ríos","Suárez","Gómez","Ávila","Dávila","Enríquez","Félix","Céspedes","Córdoba","Báez","Márquez","Nájera","Ordóñez","Peña","Ramón","Rincón","Sáenz","Saldaña","Téllez","Treviño","Valdés","Velázquez","Yáñez","Zúñiga","María","José","Ángel","Sofía","Lucía","Andrés","Joaquín","Nicolás","Sebastián","Tomás","Óscar","Raúl","Iván","Mónica","Héctor","Fabián","Adrián","Martín","René","Noé","Jesús","Álvaro","Bárbara","Belén","César","Damián","Édgar","Elías","Inés","Julián","Máximo","Moisés","Rocío","Rubén","Salomé","Verónica"];
+  const mapa=new Map(palabrasAcentuadas.map(p=>[normalizarOrtografia(p),p]));
+  obtenerDiccionarioPersonal().forEach(p=>mapa.set(normalizarOrtografia(p),p));
+  let corregido=valor.replace(/[\p{L}]+/gu,p=>mapa.has(normalizarOrtografia(p))?conservarMayusculas(p,mapa.get(normalizarOrtografia(p))):p);
+  if(corregido!==valor)candidatos=[corregido];
+ }
  if(!candidatos.length)return;
  const caja=document.createElement("div");caja.className="sugerencias-nombre";caja.setAttribute("role","listbox");
- const titulo=document.createElement("small");titulo.textContent="Sugerencia de escritura (elige si es correcta):";caja.appendChild(titulo);
- candidatos.slice(0,5).forEach(nombre=>{
+ const titulo=document.createElement("small");titulo.textContent="Sugerencias del corrector español:";caja.appendChild(titulo);
+ candidatos.forEach(nombre=>{
   const btn=document.createElement("button");btn.type="button";btn.textContent="✓  "+nombre;
   btn.addEventListener("pointerdown",e=>e.preventDefault());
   btn.addEventListener("click",()=>{campo.value=nombre;campo.dispatchEvent(new Event("input",{bubbles:true}));caja.remove();campo.focus();});
@@ -1188,52 +1217,13 @@ document.addEventListener("input",event=>{
 });
 function revisarOrtografiaNativa(){
  const campos=["nombre1","nombre2","nombre3","nombre4"].map(id=>document.getElementById(id)).filter(Boolean);
- campos.forEach(c=>{c.spellcheck=true;c.lang="es-MX";});
- const primero=campos.find(c=>c.value.trim());
- if(primero){primero.focus();mostrarSugerenciasNombre(primero);}
- alert("La revisión ortográfica depende del diccionario español instalado en tu navegador. Si una palabra aparece subrayada, haz clic derecho para ver sus correcciones. Las sugerencias propias de nombres extranjeros aparecen cuando guardas su escritura correcta en «Guardar nombre conocido».");
-}
-
-function insertarImagenRibbon(event){
- const file=event.target.files&&event.target.files[0];if(!file)return;
- iniciarAccion();
- const reader=new FileReader();reader.onload=e=>{
-  const wrap=document.createElement("div");wrap.className="objeto-imagen";wrap.style.width="65mm";wrap.style.height="auto";
-  const img=document.createElement("img");img.src=e.target.result;img.alt=file.name;img.style.width="100%";img.style.height="auto";img.style.display="block";
-  wrap.appendChild(img);crearObjetoInsertado(wrap);terminarAccion();
- };
- reader.onerror=()=>{capturaAccion=null;alert("No se pudo cargar la imagen. Intenta con un archivo JPG o PNG.");};
- reader.readAsDataURL(file);event.target.value="";
-}
-function insertarForma(tipo){
- iniciarAccion();const el=document.createElement("div");el.className="objeto-forma "+(tipo==="circle"?"circle":tipo==="line"?"line":"rect");crearObjetoInsertado(el);terminarAccion();
-}
-function insertarIcono(icono){iniciarAccion();const el=document.createElement("div");el.className="objeto-texto";el.textContent=icono;el.style.fontSize="10mm";el.style.border="0";el.style.background="transparent";crearObjetoInsertado(el);terminarAccion();}
-function insertarTexto(){iniciarAccion();const el=document.createElement("div");el.className="objeto-texto";el.contentEditable="true";el.spellcheck=true;el.lang="es";el.textContent="Escribe aquí";crearObjetoInsertado(el);terminarAccion();el.focus();}
-function insertarTabla(){
- iniciarAccion();const tabla=document.createElement("table");tabla.className="objeto-tabla";
- for(let r=0;r<2;r++){const tr=tabla.insertRow();for(let c=0;c<2;c++){const td=tr.insertCell();td.contentEditable="true";td.textContent="";}}
- crearObjetoInsertado(tabla);terminarAccion();
-}
-function seleccionarUltimoObjeto(){if(ultimoObjetoInsertado){seleccionarObjeto(ultimoObjetoInsertado);ultimoObjetoInsertado.scrollIntoView({block:"nearest"});}else alert("Primero inserta un objeto.");}
-function centrarUltimoObjeto(){if(!ultimoObjetoInsertado)return;iniciarAccion();const hoja=document.getElementById("hoja");ultimoObjetoInsertado.style.left=Math.max(0,(hoja.clientWidth-ultimoObjetoInsertado.offsetWidth)/2/3.779527559)+"mm";terminarAccion();}
-function obtenerDiccionarioPersonal(){try{return JSON.parse(localStorage.getItem("rotuladorDiccionarioPersonal")||"[]");}catch(e){return [];}}
-function actualizarDiccionarioEnCampos(){
- const lista=obtenerDiccionarioPersonal();
- ["nombre1","nombre2","nombre3","nombre4"].forEach(id=>{
-  const campo=document.getElementById(id);
-  const conocido=lista.some(nombre=>nombre.toLocaleLowerCase("es")===campo.value.trim().toLocaleLowerCase("es"));
-  campo.spellcheck=!conocido;
- });
- const estado=document.getElementById("estadoDiccionario");
- if(estado)estado.textContent=lista.length+" nombre(s) guardado(s) en este navegador. Los nombres guardados se excluyen de la revisión automática.";
-}
-function revisarOrtografiaNativa(){
- const camposNombre=["nombre1","nombre2","nombre3","nombre4"].map(id=>document.getElementById(id)).filter(Boolean);
- camposNombre.forEach(el=>{el.spellcheck=true;el.lang="es-MX";});
- const activo=document.querySelector(".panel input:focus")||camposNombre.find(el=>el.value.trim())||camposNombre[0];
- if(activo){activo.focus();mostrarSugerenciasNombre(activo);}
- alert("La revisión ortográfica utiliza el diccionario español de tu navegador. Haz clic derecho sobre una palabra subrayada para ver sus sugerencias. Para nombres extranjeros, guarda primero su escritura correcta en «Guardar nombre conocido»; después aparecerán como sugerencias cuando escribas una variante parecida.");
+ campos.forEach(campo=>{campo.spellcheck=true;campo.lang="es-MX";mostrarSugerenciasNombre(campo);});
+ const primero=campos.find(campo=>campo.value.trim());
+ if(!correctorHunspell||!correctorHunspell.loaded){
+  alert("El diccionario español todavía se está cargando. Espera unos segundos y vuelve a pulsar Revisar escritura.");
+  return;
+ }
+ if(primero)primero.focus();
 }
 function agregarNombreDiccionario(){
  const activo=document.activeElement;
@@ -1367,7 +1357,7 @@ document.addEventListener("change",event=>{
 document.addEventListener("keydown",event=>{
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();guardarTrabajoCompleto(true,true);}
 });
-window.onload=()=>{cargar();const auto=autoguardadoActivo();const chk=document.getElementById("toggleAutoguardado");if(chk)chk.checked=auto;cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();document.querySelectorAll(".texto-certificado").forEach(el=>el.addEventListener("click",()=>campoActivoRibbon=el));const t=document.getElementById("tamano"),f=document.getElementById("tipografia");if(t&&f){const el=document.getElementById("texto1");if(el){t.value=parseFloat(getComputedStyle(el).fontSize)/3.779527559||4;}}if(!auto&&localStorage.getItem(CLAVE_GUARDADO_MANUAL)!=="true")actualizarEstadoGuardado("Autoguardado desactivado");};
+window.onload=()=>{iniciarCorrectorHunspell();cargar();const auto=autoguardadoActivo();const chk=document.getElementById("toggleAutoguardado");if(chk)chk.checked=auto;cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();document.querySelectorAll(".texto-certificado").forEach(el=>el.addEventListener("click",()=>campoActivoRibbon=el));const t=document.getElementById("tamano"),f=document.getElementById("tipografia");if(t&&f){const el=document.getElementById("texto1");if(el){t.value=parseFloat(getComputedStyle(el).fontSize)/3.779527559||4;}}if(!auto&&localStorage.getItem(CLAVE_GUARDADO_MANUAL)!=="true")actualizarEstadoGuardado("Autoguardado desactivado");};
 
 </script>
 
