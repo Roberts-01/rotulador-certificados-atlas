@@ -358,6 +358,38 @@ button{
         cursor:default!important;
     }
 }
+
+/* Cinta compacta estilo procesador de textos */
+.word-ribbon{background:#202020;color:#f8fafc;border-bottom:1px solid #080808;position:relative;z-index:40;font-family:Arial,sans-serif}
+.ribbon-tabs{height:32px;display:flex;align-items:stretch;gap:2px;padding:0 10px;border-bottom:1px solid #454545}
+.ribbon-tab{background:transparent;color:#e5e7eb;border-radius:0;padding:5px 11px;font-size:12px;font-weight:400;border-bottom:2px solid transparent}
+.ribbon-tab:hover{background:#343a40}
+.ribbon-tab.active{color:#fff;border-bottom-color:#60a5fa;font-weight:600}
+.ribbon-content{min-height:70px;padding:6px 10px;display:flex;align-items:stretch;overflow-x:auto}
+.ribbon-page{display:none;align-items:stretch;gap:10px;min-width:max-content}
+.ribbon-page.active{display:flex}
+.ribbon-group{display:flex;align-items:center;gap:4px;padding:2px 9px 14px;border-right:1px solid #555;position:relative}
+.ribbon-caption{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#aeb7c2;font-size:9px;white-space:nowrap}
+.ribbon-controls{display:flex;align-items:center;gap:4px}
+.ribbon-font{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.ribbon-controls select{width:145px;height:25px;padding:2px 5px;font-size:11px;border:1px solid #777;border-radius:3px;background:#fff;color:#222}
+.ribbon-controls input[type=number]{width:43px;height:25px;padding:2px 4px;font-size:11px;border:1px solid #777;border-radius:3px;background:#fff;color:#222}
+.ribbon-controls input[type=color]{width:27px;height:25px;padding:1px;border:1px solid #777;border-radius:3px;background:#fff}
+.ribbon-tool{height:27px;min-width:28px;padding:3px 7px;border:1px solid transparent;border-radius:3px;background:transparent;color:#f3f4f6;font-size:11px;font-weight:500;white-space:nowrap}
+.ribbon-tool:hover{background:#3c4652;border-color:#657386}
+.ribbon-dictionary{font-size:10px;color:#d1d5db;max-width:280px}
+.objeto-insertado{position:absolute;z-index:12;cursor:move;user-select:none;touch-action:none}
+.objeto-insertado.seleccionado{outline:1px dashed #2563eb}
+.objeto-insertado img{display:block;max-width:45mm;max-height:45mm;object-fit:contain}
+.objeto-forma{width:25mm;height:15mm;border:0.5mm solid #111}
+.objeto-forma.circle{width:18mm;height:18mm;border-radius:50%}
+.objeto-forma.line{height:0;border:0;border-top:0.6mm solid #111;width:30mm}
+.objeto-texto{min-width:25mm;min-height:8mm;padding:1mm;border:0.3mm dashed #94a3b8;background:rgba(255,255,255,.75);font-size:4mm;color:#000}
+.objeto-tabla{border-collapse:collapse;background:#fff;color:#111;font-size:3mm}
+.objeto-tabla td{border:0.3mm solid #111;padding:2mm 4mm;min-width:12mm}
+@media(max-width:700px){.ribbon-tabs{overflow-x:auto}.ribbon-tab{padding:5px 8px}.ribbon-content{min-height:66px}.ribbon-controls select{width:115px}}
+@media print{.word-ribbon{display:none!important}.objeto-insertado.seleccionado{outline:none!important}}
+
 </style>
 </head>
 
@@ -370,6 +402,95 @@ button{
 </div>
 <div class="header-derecha"><span id="medidaEncabezado">Tamaño personalizado</span><span class="estado-editor">Área de trabajo</span></div>
 </header>
+
+<nav class="word-ribbon" aria-label="Herramientas del documento">
+  <div class="ribbon-tabs" role="tablist">
+    <button type="button" class="ribbon-tab active" data-tab="inicio" onclick="activarPestana('inicio')">Inicio</button>
+    <button type="button" class="ribbon-tab" data-tab="insertar" onclick="activarPestana('insertar')">Insertar</button>
+    <button type="button" class="ribbon-tab" data-tab="diseno" onclick="activarPestana('diseno')">Diseño</button>
+    <button type="button" class="ribbon-tab" data-tab="disposicion" onclick="activarPestana('disposicion')">Disposición</button>
+    <button type="button" class="ribbon-tab" data-tab="revisar" onclick="activarPestana('revisar')">Revisar</button>
+    <button type="button" class="ribbon-tab" data-tab="vista" onclick="activarPestana('vista')">Vista</button>
+  </div>
+  <div class="ribbon-content">
+    <div class="ribbon-page active" id="ribbon-inicio">
+      <div class="ribbon-group ribbon-font">
+        <div class="ribbon-controls">
+          <select id="ribbonFuente" title="Tipo de letra" aria-label="Tipo de letra" onchange="aplicarFormatoRibbon('fontFamily',this.value)">
+            <option value="Times New Roman">Times New Roman</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Calibri">Calibri</option><option value="Aptos">Aptos</option>
+          </select>
+          <input id="ribbonTamano" type="number" min="1" max="30" step="0.2" value="4" title="Tamaño de letra en milímetros" onchange="aplicarFormatoRibbon('fontSize',this.value+'mm')">
+          <input id="ribbonColor" type="color" value="#000000" title="Color de letra" aria-label="Color de letra" onchange="aplicarFormatoRibbon('color',this.value)">
+        </div>
+        <div class="ribbon-controls">
+          <button type="button" class="ribbon-tool" title="Negrita" onclick="alternarFormato('bold')"><b>B</b></button>
+          <button type="button" class="ribbon-tool" title="Cursiva" onclick="alternarFormato('italic')"><i>I</i></button>
+          <button type="button" class="ribbon-tool" title="Subrayado" onclick="alternarFormato('underline')"><u>U</u></button>
+          <button type="button" class="ribbon-tool" title="Mayúsculas" onclick="cambiarMayusculas('upper')">Aa↑</button>
+          <button type="button" class="ribbon-tool" title="Minúsculas" onclick="cambiarMayusculas('lower')">aa↓</button>
+          <button type="button" class="ribbon-tool" title="Alinear a la izquierda" onclick="aplicarFormatoRibbon('textAlign','left')">≡</button>
+          <button type="button" class="ribbon-tool" title="Centrar" onclick="aplicarFormatoRibbon('textAlign','center')">☰</button>
+          <button type="button" class="ribbon-tool" title="Alinear a la derecha" onclick="aplicarFormatoRibbon('textAlign','right')">≡</button>
+        </div>
+        <span class="ribbon-caption">Fuente y párrafo</span>
+      </div>
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="deshacerFormato()" title="Restablecer formato">Restablecer</button>
+        <span class="ribbon-caption">Edición</span>
+      </div>
+    </div>
+    <div class="ribbon-page" id="ribbon-insertar">
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="document.getElementById('ribbonImagen').click()">▧ Imagen</button>
+        <input id="ribbonImagen" type="file" accept="image/*" hidden onchange="insertarImagenRibbon(event)">
+        <button type="button" class="ribbon-tool" onclick="insertarForma('rect')">□ Rectángulo</button>
+        <button type="button" class="ribbon-tool" onclick="insertarForma('circle')">○ Círculo</button>
+        <button type="button" class="ribbon-tool" onclick="insertarForma('line')">／ Línea</button>
+        <span class="ribbon-caption">Ilustraciones</span>
+      </div>
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="insertarTexto()">T Cuadro de texto</button>
+        <button type="button" class="ribbon-tool" onclick="insertarIcono('★')">★ Estrella</button>
+        <button type="button" class="ribbon-tool" onclick="insertarIcono('✓')">✓ Marca</button>
+        <button type="button" class="ribbon-tool" onclick="insertarTabla()">▦ Tabla</button>
+        <span class="ribbon-caption">Elementos</span>
+      </div>
+    </div>
+    <div class="ribbon-page" id="ribbon-diseno">
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="document.getElementById('anchoCertificado').focus()">Tamaño de hoja</button>
+        <button type="button" class="ribbon-tool" onclick="document.getElementById('verRegla').click()">Cuadrícula</button>
+        <span class="ribbon-caption">Página</span>
+      </div>
+    </div>
+    <div class="ribbon-page" id="ribbon-disposicion">
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="seleccionarUltimoObjeto()">Seleccionar objeto</button>
+        <button type="button" class="ribbon-tool" onclick="centrarUltimoObjeto()">Centrar objeto</button>
+        <span class="ribbon-caption">Organizar</span>
+      </div>
+    </div>
+    <div class="ribbon-page" id="ribbon-revisar">
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="revisarOrtografiaNativa()">Revisar escritura</button>
+        <button type="button" class="ribbon-tool" onclick="agregarNombreDiccionario()">Guardar nombre conocido</button>
+        <span class="ribbon-caption">Ortografía y nombres</span>
+      </div>
+      <div class="ribbon-group ribbon-dictionary">
+        <span id="estadoDiccionario">Los nombres guardados se conservan en este navegador.</span>
+        <span class="ribbon-caption">Diccionario personal</span>
+      </div>
+    </div>
+    <div class="ribbon-page" id="ribbon-vista">
+      <div class="ribbon-group">
+        <button type="button" class="ribbon-tool" onclick="alternarPanel()">Mostrar / ocultar configuración</button>
+        <button type="button" class="ribbon-tool" onclick="cambiarZoom(-10)">− Zoom</button>
+        <button type="button" class="ribbon-tool" onclick="cambiarZoom(10)">+ Zoom</button>
+        <span class="ribbon-caption">Vista</span>
+      </div>
+    </div>
+  </div>
+</nav>
 
 <div class="app">
 
@@ -390,25 +511,25 @@ button{
 <h3>Datos que se imprimirán</h3>
 <p class="ayuda coordenadas-ayuda">Ajusta la posición de cada texto: <strong>Ancho (X)</strong> controla el desplazamiento horizontal y <strong>Alto (Y)</strong> controla el desplazamiento vertical. Las medidas están en milímetros.</p>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre1">Nombre 1</label><input id="nombre1" oninput="actualizar()" placeholder="Nombre 1"></div>
+<div class="grupo"><label for="nombre1">Nombre 1</label><input id="nombre1" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 1"></div>
 <div class="medidas-campo">
 <div><label for="x1">Ancho (X) (mm)</label><input id="x1" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y1">Alto (Y) (mm)</label><input id="y1" type="number" step="0.5" value="170" oninput="aplicarPosiciones()"></div>
 </div></div>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre2">Nombre 2</label><input id="nombre2" oninput="actualizar()" placeholder="Nombre 2"></div>
+<div class="grupo"><label for="nombre2">Nombre 2</label><input id="nombre2" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 2"></div>
 <div class="medidas-campo">
 <div><label for="x2">Ancho (X) (mm)</label><input id="x2" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y2">Alto (Y) (mm)</label><input id="y2" type="number" step="0.5" value="215" oninput="aplicarPosiciones()"></div>
 </div></div>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre3">Nombre 3</label><input id="nombre3" oninput="actualizar()" placeholder="Nombre 3"></div>
+<div class="grupo"><label for="nombre3">Nombre 3</label><input id="nombre3" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 3"></div>
 <div class="medidas-campo">
 <div><label for="x3">Ancho (X) (mm)</label><input id="x3" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y3">Alto (Y) (mm)</label><input id="y3" type="number" step="0.5" value="260" oninput="aplicarPosiciones()"></div>
 </div></div>
 <div class="dato-con-medidas">
-<div class="grupo"><label for="nombre4">Nombre 4</label><input id="nombre4" oninput="actualizar()" placeholder="Nombre 4"></div>
+<div class="grupo"><label for="nombre4">Nombre 4</label><input id="nombre4" lang="es" spellcheck="true" oninput="actualizar()" placeholder="Nombre 4"></div>
 <div class="medidas-campo">
 <div><label for="x4">Ancho (X) (mm)</label><input id="x4" type="number" step="0.5" value="112" oninput="aplicarPosiciones()"></div>
 <div><label for="y4">Alto (Y) (mm)</label><input id="y4" type="number" step="0.5" value="305" oninput="aplicarPosiciones()"></div>
@@ -849,6 +970,85 @@ function eliminarModelo(){
     const nombre=document.getElementById("listaModelos").value;if(!nombre){alert("Selecciona un modelo.");return;}
     if(!confirm("¿Eliminar el modelo '"+nombre+"'?"))return;
     const modelos=obtenerModelos();delete modelos[nombre];localStorage.setItem("atlasModelosCertificadoV1",JSON.stringify(modelos));actualizarListaModelos();
+}
+
+
+let ultimoObjetoInsertado=null;
+let contadorObjetos=0;
+function activarPestana(nombre){
+ document.querySelectorAll(".ribbon-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===nombre));
+ document.querySelectorAll(".ribbon-page").forEach(p=>p.classList.toggle("active",p.id==="ribbon-"+nombre));
+}
+function aplicarFormatoRibbon(propiedad,valor){
+ const ids=["texto1","texto2","texto3","texto4","textoFecha"];
+ ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style[propiedad]=valor;});
+ document.querySelectorAll(".objeto-insertado").forEach(el=>el.style[propiedad]=valor);
+ if(propiedad==="fontFamily")document.getElementById("tipografia").value=valor;
+ if(propiedad==="fontSize"&&document.getElementById("tamano"))document.getElementById("tamano").value=parseFloat(valor);
+}
+function alternarFormato(tipo){
+ const prop=tipo==="bold"?"fontWeight":tipo==="italic"?"fontStyle":"textDecoration";
+ const ids=["texto1","texto2","texto3","texto4","textoFecha"];
+ const actual=getComputedStyle(document.getElementById(ids[0]))[prop];
+ const nuevo=tipo==="bold"?(actual==="bold"?"normal":"bold"):tipo==="italic"?(actual==="italic"?"normal":"italic"):(actual.includes("underline")?"none":"underline");
+ aplicarFormatoRibbon(prop,nuevo);
+}
+function cambiarMayusculas(tipo){
+ ["texto1","texto2","texto3","texto4","textoFecha"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.textTransform=tipo==="upper"?"uppercase":"lowercase";});
+ document.querySelectorAll(".objeto-texto").forEach(el=>el.style.textTransform=tipo==="upper"?"uppercase":"lowercase");
+}
+function deshacerFormato(){
+ ["texto1","texto2","texto3","texto4","textoFecha"].forEach(id=>{const el=document.getElementById(id);el.style.fontWeight="normal";el.style.fontStyle="normal";el.style.textDecoration="none";el.style.textTransform="none";el.style.color="#000";el.style.textAlign="left";});
+ document.getElementById("ribbonColor").value="#000000";
+}
+function crearObjetoInsertado(el){
+ contadorObjetos++;el.classList.add("objeto-insertado");el.dataset.objeto=String(contadorObjetos);
+ el.style.left="25mm";el.style.top=(25+contadorObjetos*5)+"mm";
+ el.addEventListener("pointerdown",e=>{
+  if(e.button!==0)return;
+  e.preventDefault();document.querySelectorAll(".objeto-insertado").forEach(o=>o.classList.remove("seleccionado"));
+  el.classList.add("seleccionado");ultimoObjetoInsertado=el;
+  const x=e.clientX,y=e.clientY,left=parseFloat(el.style.left)||0,top=parseFloat(el.style.top)||0;
+  const factor=3.779527559*zoomUsuario;
+  el.setPointerCapture(e.pointerId);
+  const move=ev=>{el.style.left=Math.max(0,left+(ev.clientX-x)/factor)+"mm";el.style.top=Math.max(0,top+(ev.clientY-y)/factor)+"mm";};
+  const end=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);};
+  el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+ });
+ document.getElementById("hoja").appendChild(el);ultimoObjetoInsertado=el;return el;
+}
+function insertarImagenRibbon(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ const reader=new FileReader();reader.onload=e=>{const wrap=document.createElement("div");const img=document.createElement("img");img.src=e.target.result;img.alt=file.name;wrap.appendChild(img);crearObjetoInsertado(wrap);};
+ reader.readAsDataURL(file);event.target.value="";
+}
+function insertarForma(tipo){
+ const el=document.createElement("div");el.className="objeto-forma "+(tipo==="circle"?"circle":tipo==="line"?"line":"rect");crearObjetoInsertado(el);
+}
+function insertarIcono(icono){const el=document.createElement("div");el.className="objeto-texto";el.textContent=icono;el.style.fontSize="10mm";el.style.border="0";el.style.background="transparent";crearObjetoInsertado(el);}
+function insertarTexto(){const el=document.createElement("div");el.className="objeto-texto";el.contentEditable="true";el.spellcheck=true;el.lang="es";el.textContent="Escribe aquí";crearObjetoInsertado(el);el.focus();}
+function insertarTabla(){
+ const tabla=document.createElement("table");tabla.className="objeto-tabla";
+ for(let r=0;r<2;r++){const tr=tabla.insertRow();for(let c=0;c<2;c++){const td=tr.insertCell();td.contentEditable="true";td.textContent="";}}
+ crearObjetoInsertado(tabla);
+}
+function seleccionarUltimoObjeto(){if(ultimoObjetoInsertado){ultimoObjetoInsertado.classList.add("seleccionado");ultimoObjetoInsertado.scrollIntoView({block:"nearest"});}else alert("Primero inserta un objeto.");}
+function centrarUltimoObjeto(){if(!ultimoObjetoInsertado)return;const hoja=document.getElementById("hoja");ultimoObjetoInsertado.style.left=Math.max(0,(hoja.clientWidth-ultimoObjetoInsertado.offsetWidth)/2/3.779527559)+"mm";}
+function revisarOrtografiaNativa(){
+ const camposNombre=["nombre1","nombre2","nombre3","nombre4"];
+ camposNombre.forEach(id=>{const el=document.getElementById(id);el.spellcheck=true;el.lang="es";});
+ const activo=document.querySelector(".panel input:focus")||document.getElementById("nombre1");activo.focus();
+ alert("La revisión utiliza el corrector del navegador. Haz clic derecho sobre una palabra subrayada para ver sugerencias y elegir la correcta. Los nombres propios pueden no aparecer en el diccionario.");
+}
+function agregarNombreDiccionario(){
+ const activo=document.activeElement;
+ const valor=(activo&&activo.matches("input")?activo.value:"")||["nombre1","nombre2","nombre3","nombre4"].map(id=>document.getElementById(id).value).filter(Boolean).join(" ");
+ const nombre=prompt("Escribe el nombre o apellido que deseas guardar como conocido:",valor.trim());
+ if(!nombre)return;
+ let lista=[];try{lista=JSON.parse(localStorage.getItem("rotuladorDiccionarioPersonal")||"[]");}catch(e){}
+ if(!lista.includes(nombre.trim()))lista.push(nombre.trim());
+ localStorage.setItem("rotuladorDiccionarioPersonal",JSON.stringify(lista));
+ document.getElementById("estadoDiccionario").textContent=lista.length+" nombre(s) guardado(s) en este navegador.";
 }
 
 function imprimir(){
