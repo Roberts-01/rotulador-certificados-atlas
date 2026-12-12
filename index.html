@@ -1136,7 +1136,9 @@ function distanciaEdicion(a,b){
  return d[a.length][b.length];
 }
 const DICCIONARIO_ES_ACENTOS=[
- "González","Martínez","Rodríguez","Hernández","López","Pérez","Sánchez","Ramírez","García","Díaz","Jiménez","Álvarez","Muñoz","Núñez","Gutiérrez","Vázquez","Méndez","Cárdenas","Cortés","Benítez","Iñíguez","León","Marín","Ríos","Suárez","Cecilia","María","José","Ángel","Sofía","Lucía","Andrés","Joaquín","Nicolás","Sebastián","Tomás","Óscar","Raúl","Iván","Mónica","Héctor","Fabián","Adrián","Martín","Emilio","René","Noé","Jesús"
+ "González","Martínez","Rodríguez","Hernández","López","Pérez","Sánchez","Ramírez","García","Díaz","Jiménez","Álvarez","Muñoz","Núñez","Gutiérrez","Vázquez","Méndez","Cárdenas","Cortés","Benítez","Iñíguez","León","Marín","Ríos","Suárez",
+ "Gómez","Ávila","Dávila","Vázquez","Enríquez","Félix","Céspedes","Córdova","Córdoba","Báez","Bañuelos","Ochoa","Del Río","De León","Esquivel","Figueroa","Hinojosa","Ibarra","Jaén","Lara","Márquez","Méndez","Molina","Montes","Nájera","Ordóñez","Páez","Peña","Quiñónez","Ramón","Reyes","Rincón","Sáenz","Saldaña","Santamaría","Téllez","Treviño","Valdés","Velázquez","Yáñez","Zúñiga","Zaragoza",
+ "Cecilia","María","José","Ángel","Sofía","Lucía","Andrés","Joaquín","Nicolás","Sebastián","Tomás","Óscar","Raúl","Iván","Mónica","Héctor","Fabián","Adrián","Martín","Emilio","René","Noé","Jesús","Abel","Agustín","Álvaro","Bárbara","Belén","César","Damián","Édgar","Elías","Félix","Inés","Iñaki","Julián","León","Máximo","Moisés","Ramón","Rocío","Rubén","Salomé","Verónica"
 ];
 function normalizarOrtografia(texto){
  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
