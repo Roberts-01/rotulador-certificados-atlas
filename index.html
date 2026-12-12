@@ -390,6 +390,13 @@ button{
 @media(max-width:700px){.ribbon-tabs{overflow-x:auto}.ribbon-tab{padding:5px 8px}.ribbon-content{min-height:66px}.ribbon-controls select{width:115px}}
 @media print{.word-ribbon{display:none!important}.objeto-insertado.seleccionado{outline:none!important}}
 
+
+/* La cinta superior ocupa espacio propio; el área de edición usa el resto de la ventana */
+.app{height:calc(100vh - 164px);min-height:0}
+.panel{height:calc(100vh - 164px)}
+.preview-area{height:calc(100vh - 164px)}
+@media(max-width:900px){.app{height:auto;min-height:calc(100vh - 164px)}.panel{height:auto;max-height:48vh}.preview-area{height:75vh;min-height:500px}}
+
 </style>
 </head>
 
