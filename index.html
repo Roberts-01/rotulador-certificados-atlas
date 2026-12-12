@@ -278,10 +278,10 @@ button{
 
 /* Ajustes de distribución: panel fijo, hoja desplazable y zoom inferior */
 .app{height:calc(100vh - 62px);min-height:0;overflow:hidden}
-.panel{height:calc(100vh - 62px);max-height:none;overflow-y:auto;position:relative}
+.panel{height:calc(100vh - 62px);max-height:none;overflow:hidden;position:relative}
 .preview-area{height:calc(100vh - 62px);min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0 22px;background:#303030}
 .canvas-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
-.editor-toolbar{position:static;display:flex;justify-content:flex-start;margin:0 -22px 0;padding:7px 16px;box-shadow:none}
+.editor-toolbar{display:none}
 .hoja-contenedor{min-height:0;padding:58px 44px 42px}
 .zoom-status{flex:none;position:relative;z-index:30;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:5px 14px;background:#f3f4f6;border-top:1px solid #bfc4cc;color:#30343b}
 .zoom-status button{width:25px;height:24px;padding:0;border:1px solid #c5cad2;background:#fff;border-radius:4px;font-size:15px;line-height:1}
@@ -391,32 +391,32 @@ button{
 <div class="dato-con-medidas">
 <div class="grupo"><label for="nombre1">Nombre 1</label><input id="nombre1" oninput="actualizar()" placeholder="Nombre 1"></div>
 <div class="medidas-campo">
-<div><label for="anchoNombre1">Ancho (mm)</label><input id="anchoNombre1" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
-<div><label for="altoNombre1">Alto (mm)</label><input id="altoNombre1" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="anchoNombre1">Ancho (cm)</label><input id="anchoNombre1" type="number" min="1" step="0.1" value="8.0" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre1">Alto (cm)</label><input id="altoNombre1" type="number" min="1" step="0.1" value="1.0" oninput="aplicarDimensionesCampos()"></div>
 </div></div>
 <div class="dato-con-medidas">
 <div class="grupo"><label for="nombre2">Nombre 2</label><input id="nombre2" oninput="actualizar()" placeholder="Nombre 2"></div>
 <div class="medidas-campo">
-<div><label for="anchoNombre2">Ancho (mm)</label><input id="anchoNombre2" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
-<div><label for="altoNombre2">Alto (mm)</label><input id="altoNombre2" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="anchoNombre2">Ancho (cm)</label><input id="anchoNombre2" type="number" min="1" step="0.1" value="8.0" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre2">Alto (cm)</label><input id="altoNombre2" type="number" min="1" step="0.1" value="1.0" oninput="aplicarDimensionesCampos()"></div>
 </div></div>
 <div class="dato-con-medidas">
 <div class="grupo"><label for="nombre3">Nombre 3</label><input id="nombre3" oninput="actualizar()" placeholder="Nombre 3"></div>
 <div class="medidas-campo">
-<div><label for="anchoNombre3">Ancho (mm)</label><input id="anchoNombre3" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
-<div><label for="altoNombre3">Alto (mm)</label><input id="altoNombre3" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="anchoNombre3">Ancho (cm)</label><input id="anchoNombre3" type="number" min="1" step="0.1" value="8.0" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre3">Alto (cm)</label><input id="altoNombre3" type="number" min="1" step="0.1" value="1.0" oninput="aplicarDimensionesCampos()"></div>
 </div></div>
 <div class="dato-con-medidas">
 <div class="grupo"><label for="nombre4">Nombre 4</label><input id="nombre4" oninput="actualizar()" placeholder="Nombre 4"></div>
 <div class="medidas-campo">
-<div><label for="anchoNombre4">Ancho (mm)</label><input id="anchoNombre4" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
-<div><label for="altoNombre4">Alto (mm)</label><input id="altoNombre4" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="anchoNombre4">Ancho (cm)</label><input id="anchoNombre4" type="number" min="1" step="0.1" value="8.0" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre4">Alto (cm)</label><input id="altoNombre4" type="number" min="1" step="0.1" value="1.0" oninput="aplicarDimensionesCampos()"></div>
 </div></div>
 <div class="dato-con-medidas">
 <div class="grupo"><label for="fecha">Fecha</label><input id="fecha" type="date" oninput="actualizar()"></div>
 <div class="medidas-campo">
-<div><label for="anchoFecha">Ancho (mm)</label><input id="anchoFecha" type="number" min="1" step="0.5" value="65" oninput="aplicarDimensionesCampos()"></div>
-<div><label for="altoFecha">Alto (mm)</label><input id="altoFecha" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="anchoFecha">Ancho (cm)</label><input id="anchoFecha" type="number" min="1" step="0.1" value="6.5" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoFecha">Alto (cm)</label><input id="altoFecha" type="number" min="1" step="0.1" value="1.0" oninput="aplicarDimensionesCampos()"></div>
 </div></div>
 </div>
 
@@ -589,12 +589,12 @@ function aplicarDimensionesCampos(){
         const el=document.getElementById("texto"+n);
         const w=parseFloat(document.getElementById("anchoNombre"+n)?.value);
         const h=parseFloat(document.getElementById("altoNombre"+n)?.value);
-        if(el){el.style.width=(w>0?w:80)+"mm";el.style.height=(h>0?h:10)+"mm";}
+        if(el){el.style.width=((w>0?w:8)*10)+"mm";el.style.height=((h>0?h:1)*10)+"mm";}
     });
     const fecha=document.getElementById("textoFecha");
     const wf=parseFloat(document.getElementById("anchoFecha")?.value);
     const hf=parseFloat(document.getElementById("altoFecha")?.value);
-    if(fecha){fecha.style.width=(wf>0?wf:65)+"mm";fecha.style.height=(hf>0?hf:10)+"mm";}
+    if(fecha){fecha.style.width=((wf>0?wf:6.5)*10)+"mm";fecha.style.height=((hf>0?hf:1)*10)+"mm";}
 }
 
 function aplicarPosiciones(){
@@ -737,9 +737,9 @@ function restablecer(){
         xf:145,yf:320,
         tamano:4,
         tipografia:"Times New Roman",
-        anchoNombre1:80,altoNombre1:10,anchoNombre2:80,altoNombre2:10,
-        anchoNombre3:80,altoNombre3:10,anchoNombre4:80,altoNombre4:10,
-        anchoFecha:65,altoFecha:10
+        anchoNombre1:8,altoNombre1:1,anchoNombre2:8,altoNombre2:1,
+        anchoNombre3:8,altoNombre3:1,anchoNombre4:8,altoNombre4:1,
+        anchoFecha:6.5,altoFecha:1
     };
 
     Object.keys(originales).forEach(id=>{
