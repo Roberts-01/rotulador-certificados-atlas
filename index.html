@@ -397,6 +397,25 @@ button{
 .preview-area{height:calc(100vh - 164px)}
 @media(max-width:900px){.app{height:auto;min-height:calc(100vh - 164px)}.panel{height:auto;max-height:48vh}.preview-area{height:75vh;min-height:500px}}
 
+
+/* Encabezado compacto y controles de historial */
+.app-header{min-height:48px;padding:5px 14px}
+.marca-app h1{font-size:16px}.marca-app small{font-size:10px}
+.header-derecha{gap:5px}
+.historial-btn{width:28px;height:27px;padding:0;background:#303030;color:#f8fafc;border:1px solid #555;border-radius:4px;font-size:19px;line-height:1}
+.historial-btn:hover:not(:disabled){background:#485363}
+.historial-btn:disabled{opacity:.35;cursor:default}
+.estado-editor{display:none}
+.objeto-insertado{box-sizing:border-box;position:absolute;z-index:12;cursor:move;user-select:none;touch-action:none}
+.objeto-insertado.seleccionado{outline:1px dashed #2563eb}
+.objeto-insertado img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;pointer-events:none}
+.objeto-imagen{width:55mm;height:auto;min-height:15mm}
+.objeto-imagen img{height:auto}
+.resize-handle{position:absolute;width:10px;height:10px;right:-6px;bottom:-6px;background:#2563eb;border:1px solid white;border-radius:50%;cursor:nwse-resize;z-index:20;touch-action:none}
+.objeto-insertado.seleccionado .resize-handle{display:block}
+.resize-handle{display:none}
+@media print{.app-header{display:none!important}.resize-handle{display:none!important}}
+
 </style>
 </head>
 
@@ -404,10 +423,14 @@ button{
 
 <header class="app-header">
 <div class="marca-app">
-<button type="button" class="btn-panel" onclick="alternarPanel()" title="Mostrar u ocultar panel de configuración" aria-label="Mostrar u ocultar panel">☰</button>
 <div><h1>Rotulador de Certificados</h1><small>Sistema de impresión</small></div>
 </div>
-<div class="header-derecha"><span id="medidaEncabezado">Tamaño personalizado</span><span class="estado-editor">Área de trabajo</span></div>
+<div class="header-derecha">
+<button type="button" class="historial-btn" id="btnDeshacer" onclick="deshacerAccion()" title="Deshacer" aria-label="Deshacer">↶</button>
+<button type="button" class="historial-btn" id="btnRehacer" onclick="rehacerAccion()" title="Rehacer" aria-label="Rehacer">↷</button>
+<button type="button" class="historial-btn" id="btnEliminarObjeto" onclick="eliminarObjetoSeleccionado()" title="Eliminar objeto seleccionado" aria-label="Eliminar objeto seleccionado">⌫</button>
+<span id="medidaEncabezado">Tamaño personalizado</span>
+</div>
 </header>
 
 <nav class="word-ribbon" aria-label="Herramientas del documento">
@@ -983,65 +1006,89 @@ function eliminarModelo(){
 
 let ultimoObjetoInsertado=null;
 let contadorObjetos=0;
-function activarPestana(nombre){
- document.querySelectorAll(".ribbon-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===nombre));
- document.querySelectorAll(".ribbon-page").forEach(p=>p.classList.toggle("active",p.id==="ribbon-"+nombre));
+const historialDeshacer=[];
+const historialRehacer=[];
+let capturaAccion=null;
+function actualizarBotonesHistorial(){
+ const u=document.getElementById("btnDeshacer"),r=document.getElementById("btnRehacer");
+ if(u)u.disabled=historialDeshacer.length===0;
+ if(r)r.disabled=historialRehacer.length===0;
 }
-function aplicarFormatoRibbon(propiedad,valor){
- const ids=["texto1","texto2","texto3","texto4","textoFecha"];
- ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style[propiedad]=valor;});
- document.querySelectorAll(".objeto-insertado").forEach(el=>el.style[propiedad]=valor);
- if(propiedad==="fontFamily")document.getElementById("tipografia").value=valor;
- if(propiedad==="fontSize"&&document.getElementById("tamano"))document.getElementById("tamano").value=parseFloat(valor);
+function iniciarAccion(){if(!capturaAccion)capturaAccion=document.getElementById("hoja").innerHTML;}
+function terminarAccion(){
+ if(capturaAccion!==null){const actual=document.getElementById("hoja").innerHTML;if(actual!==capturaAccion){historialDeshacer.push(capturaAccion);if(historialDeshacer.length>60)historialDeshacer.shift();historialRehacer.length=0;}capturaAccion=null;actualizarBotonesHistorial();}
 }
-function alternarFormato(tipo){
- const prop=tipo==="bold"?"fontWeight":tipo==="italic"?"fontStyle":"textDecoration";
- const ids=["texto1","texto2","texto3","texto4","textoFecha"];
- const actual=getComputedStyle(document.getElementById(ids[0]))[prop];
- const nuevo=tipo==="bold"?(actual==="bold"?"normal":"bold"):tipo==="italic"?(actual==="italic"?"normal":"italic"):(actual.includes("underline")?"none":"underline");
- aplicarFormatoRibbon(prop,nuevo);
+function restaurarEstado(html){
+ const hoja=document.getElementById("hoja");hoja.innerHTML=html;ultimoObjetoInsertado=null;
+ hoja.querySelectorAll(".objeto-insertado").forEach(el=>conectarObjetoInsertado(el));
+ actualizarBotonesHistorial();
 }
-function cambiarMayusculas(tipo){
- ["texto1","texto2","texto3","texto4","textoFecha"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.textTransform=tipo==="upper"?"uppercase":"lowercase";});
- document.querySelectorAll(".objeto-texto").forEach(el=>el.style.textTransform=tipo==="upper"?"uppercase":"lowercase");
+function deshacerAccion(){if(!historialDeshacer.length)return;historialRehacer.push(document.getElementById("hoja").innerHTML);restaurarEstado(historialDeshacer.pop());}
+function rehacerAccion(){if(!historialRehacer.length)return;historialDeshacer.push(document.getElementById("hoja").innerHTML);restaurarEstado(historialRehacer.pop());}
+function seleccionarObjeto(el){
+ document.querySelectorAll(".objeto-insertado").forEach(o=>o.classList.remove("seleccionado"));
+ el.classList.add("seleccionado");ultimoObjetoInsertado=el;
 }
-function deshacerFormato(){
- ["texto1","texto2","texto3","texto4","textoFecha"].forEach(id=>{const el=document.getElementById(id);el.style.fontWeight="normal";el.style.fontStyle="normal";el.style.textDecoration="none";el.style.textTransform="none";el.style.color="#000";el.style.textAlign="left";});
- document.getElementById("ribbonColor").value="#000000";
+function eliminarObjetoSeleccionado(){
+ const el=ultimoObjetoInsertado||document.querySelector(".objeto-insertado.seleccionado");
+ if(!el){alert("Selecciona primero una imagen, forma o elemento insertado.");return;}
+ iniciarAccion();el.remove();ultimoObjetoInsertado=null;terminarAccion();
 }
-function crearObjetoInsertado(el){
- contadorObjetos++;el.classList.add("objeto-insertado");el.dataset.objeto=String(contadorObjetos);
- el.style.left="25mm";el.style.top=(25+contadorObjetos*5)+"mm";
+function conectarObjetoInsertado(el){
+ if(el.dataset.interaccion==="lista")return;
+ el.dataset.interaccion="lista";
+ el.classList.add("objeto-insertado");
  el.addEventListener("pointerdown",e=>{
+  if(e.target.classList.contains("resize-handle"))return;
   if(e.button!==0)return;
-  e.preventDefault();document.querySelectorAll(".objeto-insertado").forEach(o=>o.classList.remove("seleccionado"));
-  el.classList.add("seleccionado");ultimoObjetoInsertado=el;
+  e.preventDefault();iniciarAccion();seleccionarObjeto(el);
   const x=e.clientX,y=e.clientY,left=parseFloat(el.style.left)||0,top=parseFloat(el.style.top)||0;
   const factor=3.779527559*zoomUsuario;
   el.setPointerCapture(e.pointerId);
   const move=ev=>{el.style.left=Math.max(0,left+(ev.clientX-x)/factor)+"mm";el.style.top=Math.max(0,top+(ev.clientY-y)/factor)+"mm";};
-  const end=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);};
+  const end=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);terminarAccion();};
   el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
  });
- document.getElementById("hoja").appendChild(el);ultimoObjetoInsertado=el;return el;
+ let handle=el.querySelector(".resize-handle");
+ if(!handle){handle=document.createElement("span");handle.className="resize-handle";handle.title="Arrastra para cambiar el tamaño";el.appendChild(handle);}
+ handle.addEventListener("pointerdown",e=>{
+  e.preventDefault();e.stopPropagation();iniciarAccion();seleccionarObjeto(el);
+  const x=e.clientX,y=e.clientY,w=el.getBoundingClientRect().width,h=el.getBoundingClientRect().height;
+  const factor=3.779527559*zoomUsuario;
+  handle.setPointerCapture(e.pointerId);
+  const move=ev=>{const nw=Math.max(8,w+(ev.clientX-x));const nh=Math.max(8,h+(ev.clientY-y));el.style.width=(nw/factor)+"mm";el.style.height=(nh/factor)+"mm";};
+  const end=()=>{handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",end);handle.removeEventListener("pointercancel",end);terminarAccion();};
+  handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",end);handle.addEventListener("pointercancel",end);
+ });
+ el.addEventListener("click",()=>seleccionarObjeto(el));
+}
+function crearObjetoInsertado(el){
+ contadorObjetos++;el.style.left="25mm";el.style.top=(25+contadorObjetos*5)+"mm";
+ document.getElementById("hoja").appendChild(el);conectarObjetoInsertado(el);seleccionarObjeto(el);return el;
 }
 function insertarImagenRibbon(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
- const reader=new FileReader();reader.onload=e=>{const wrap=document.createElement("div");const img=document.createElement("img");img.src=e.target.result;img.alt=file.name;wrap.appendChild(img);crearObjetoInsertado(wrap);};
+ iniciarAccion();
+ const reader=new FileReader();reader.onload=e=>{
+  const wrap=document.createElement("div");wrap.className="objeto-imagen";
+  const img=document.createElement("img");img.src=e.target.result;img.alt=file.name;
+  wrap.appendChild(img);crearObjetoInsertado(wrap);terminarAccion();
+ };
+ reader.onerror=()=>{capturaAccion=null;alert("No se pudo cargar la imagen.");};
  reader.readAsDataURL(file);event.target.value="";
 }
 function insertarForma(tipo){
- const el=document.createElement("div");el.className="objeto-forma "+(tipo==="circle"?"circle":tipo==="line"?"line":"rect");crearObjetoInsertado(el);
+ iniciarAccion();const el=document.createElement("div");el.className="objeto-forma "+(tipo==="circle"?"circle":tipo==="line"?"line":"rect");crearObjetoInsertado(el);terminarAccion();
 }
-function insertarIcono(icono){const el=document.createElement("div");el.className="objeto-texto";el.textContent=icono;el.style.fontSize="10mm";el.style.border="0";el.style.background="transparent";crearObjetoInsertado(el);}
-function insertarTexto(){const el=document.createElement("div");el.className="objeto-texto";el.contentEditable="true";el.spellcheck=true;el.lang="es";el.textContent="Escribe aquí";crearObjetoInsertado(el);el.focus();}
+function insertarIcono(icono){iniciarAccion();const el=document.createElement("div");el.className="objeto-texto";el.textContent=icono;el.style.fontSize="10mm";el.style.border="0";el.style.background="transparent";crearObjetoInsertado(el);terminarAccion();}
+function insertarTexto(){iniciarAccion();const el=document.createElement("div");el.className="objeto-texto";el.contentEditable="true";el.spellcheck=true;el.lang="es";el.textContent="Escribe aquí";crearObjetoInsertado(el);terminarAccion();el.focus();}
 function insertarTabla(){
- const tabla=document.createElement("table");tabla.className="objeto-tabla";
+ iniciarAccion();const tabla=document.createElement("table");tabla.className="objeto-tabla";
  for(let r=0;r<2;r++){const tr=tabla.insertRow();for(let c=0;c<2;c++){const td=tr.insertCell();td.contentEditable="true";td.textContent="";}}
- crearObjetoInsertado(tabla);
+ crearObjetoInsertado(tabla);terminarAccion();
 }
-function seleccionarUltimoObjeto(){if(ultimoObjetoInsertado){ultimoObjetoInsertado.classList.add("seleccionado");ultimoObjetoInsertado.scrollIntoView({block:"nearest"});}else alert("Primero inserta un objeto.");}
-function centrarUltimoObjeto(){if(!ultimoObjetoInsertado)return;const hoja=document.getElementById("hoja");ultimoObjetoInsertado.style.left=Math.max(0,(hoja.clientWidth-ultimoObjetoInsertado.offsetWidth)/2/3.779527559)+"mm";}
+function seleccionarUltimoObjeto(){if(ultimoObjetoInsertado){seleccionarObjeto(ultimoObjetoInsertado);ultimoObjetoInsertado.scrollIntoView({block:"nearest"});}else alert("Primero inserta un objeto.");}
+function centrarUltimoObjeto(){if(!ultimoObjetoInsertado)return;iniciarAccion();const hoja=document.getElementById("hoja");ultimoObjetoInsertado.style.left=Math.max(0,(hoja.clientWidth-ultimoObjetoInsertado.offsetWidth)/2/3.779527559)+"mm";terminarAccion();}
 function obtenerDiccionarioPersonal(){try{return JSON.parse(localStorage.getItem("rotuladorDiccionarioPersonal")||"[]");}catch(e){return [];}}
 function actualizarDiccionarioEnCampos(){
  const lista=obtenerDiccionarioPersonal();
@@ -1072,6 +1119,7 @@ function agregarNombreDiccionario(){
 
 function imprimir(){
 
+    document.querySelectorAll(".objeto-insertado").forEach(el=>el.classList.remove("seleccionado"));
     aplicarPosiciones();
 
 window.print();
@@ -1102,7 +1150,7 @@ window.print();
 document.getElementById("anchoCertificado").addEventListener("change",()=>aplicarDimensiones());
 document.getElementById("altoCertificado").addEventListener("change",()=>aplicarDimensiones());
 iniciarArrastreCampos();
-window.onload=()=>{cargar();actualizarDiccionarioEnCampos();};
+window.onload=()=>{cargar();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();};
 
 </script>
 
