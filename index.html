@@ -416,6 +416,12 @@ button{
 .resize-handle{display:none}
 @media print{.app-header{display:none!important}.resize-handle{display:none!important}}
 
+
+.guardar-trabajo-btn{height:27px;padding:3px 10px;border:1px solid #64748b;border-radius:4px;background:#2563eb;color:#fff;font-size:11px;font-weight:600;white-space:nowrap}
+.guardar-trabajo-btn:hover{background:#1d4ed8}
+#estadoGuardado{font-size:10px;color:#cbd5e1;white-space:nowrap}
+.ribbon-tabs{gap:3px}
+
 </style>
 </head>
 
@@ -428,6 +434,7 @@ button{
 <div class="header-derecha">
 <button type="button" class="historial-btn" id="btnDeshacer" onclick="deshacerAccion()" title="Deshacer" aria-label="Deshacer">↶</button>
 <button type="button" class="historial-btn" id="btnRehacer" onclick="rehacerAccion()" title="Rehacer" aria-label="Rehacer">↷</button>
+<button type="button" class="guardar-trabajo-btn" onclick="guardarTrabajoCompleto(true)" title="Guardar todos los cambios" aria-label="Guardar todos los cambios">Guardar</button>
 <button type="button" class="historial-btn" id="btnEliminarObjeto" onclick="eliminarObjetoSeleccionado()" title="Eliminar objeto seleccionado" aria-label="Eliminar objeto seleccionado">⌫</button>
 <span id="medidaEncabezado">Tamaño personalizado</span>
 </div>
@@ -437,19 +444,16 @@ button{
   <div class="ribbon-tabs" role="tablist">
     <button type="button" class="ribbon-tab active" data-tab="inicio" onclick="activarPestana('inicio')">Inicio</button>
     <button type="button" class="ribbon-tab" data-tab="insertar" onclick="activarPestana('insertar')">Insertar</button>
-    <button type="button" class="ribbon-tab" data-tab="diseno" onclick="activarPestana('diseno')">Diseño</button>
-    <button type="button" class="ribbon-tab" data-tab="disposicion" onclick="activarPestana('disposicion')">Disposición</button>
     <button type="button" class="ribbon-tab" data-tab="revisar" onclick="activarPestana('revisar')">Revisar</button>
-    <button type="button" class="ribbon-tab" data-tab="vista" onclick="activarPestana('vista')">Vista</button>
   </div>
   <div class="ribbon-content">
     <div class="ribbon-page active" id="ribbon-inicio">
       <div class="ribbon-group ribbon-font">
         <div class="ribbon-controls">
-          <select id="ribbonFuente" title="Tipo de letra" aria-label="Tipo de letra" onchange="aplicarFormatoRibbon('fontFamily',this.value)">
+          <select id="tipografia" title="Tipo de letra" aria-label="Tipo de letra" onchange="aplicarFormatoRibbon('fontFamily',this.value)">
             <option value="Times New Roman">Times New Roman</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Calibri">Calibri</option><option value="Aptos">Aptos</option>
           </select>
-          <input id="ribbonTamano" type="number" min="1" max="30" step="0.2" value="4" title="Tamaño de letra en milímetros" onchange="aplicarFormatoRibbon('fontSize',this.value+'mm')">
+          <input id="tamano" type="number" min="1" max="30" step="0.2" value="4" title="Tamaño de letra en milímetros" onchange="aplicarFormatoRibbon('fontSize',this.value+'mm')">
           <input id="ribbonColor" type="color" value="#000000" title="Color de letra" aria-label="Color de letra" onchange="aplicarFormatoRibbon('color',this.value)">
         </div>
         <div class="ribbon-controls">
@@ -485,22 +489,7 @@ button{
         <button type="button" class="ribbon-tool" onclick="insertarTabla()">▦ Tabla</button>
         <span class="ribbon-caption">Elementos</span>
       </div>
-    </div>
-    <div class="ribbon-page" id="ribbon-diseno">
-      <div class="ribbon-group">
-        <button type="button" class="ribbon-tool" onclick="document.getElementById('anchoCertificado').focus()">Tamaño de hoja</button>
-        <button type="button" class="ribbon-tool" onclick="document.getElementById('verRegla').click()">Cuadrícula</button>
-        <span class="ribbon-caption">Página</span>
-      </div>
-    </div>
-    <div class="ribbon-page" id="ribbon-disposicion">
-      <div class="ribbon-group">
-        <button type="button" class="ribbon-tool" onclick="seleccionarUltimoObjeto()">Seleccionar objeto</button>
-        <button type="button" class="ribbon-tool" onclick="centrarUltimoObjeto()">Centrar objeto</button>
-        <span class="ribbon-caption">Organizar</span>
-      </div>
-    </div>
-    <div class="ribbon-page" id="ribbon-revisar">
+    </div><div class="ribbon-page" id="ribbon-revisar">
       <div class="ribbon-group">
         <button type="button" class="ribbon-tool" onclick="revisarOrtografiaNativa()">Revisar escritura</button>
         <button type="button" class="ribbon-tool" onclick="agregarNombreDiccionario()">Guardar nombre conocido</button>
@@ -510,15 +499,7 @@ button{
         <span id="estadoDiccionario">Los nombres guardados se conservan en este navegador.</span>
         <span class="ribbon-caption">Diccionario personal</span>
       </div>
-    </div>
-    <div class="ribbon-page" id="ribbon-vista">
-      <div class="ribbon-group">
-        <button type="button" class="ribbon-tool" onclick="alternarPanel()">Mostrar / ocultar configuración</button>
-        <button type="button" class="ribbon-tool" onclick="cambiarZoom(-10)">− Zoom</button>
-        <button type="button" class="ribbon-tool" onclick="cambiarZoom(10)">+ Zoom</button>
-        <span class="ribbon-caption">Vista</span>
-      </div>
-    </div>
+    </div></div>
   </div>
 </nav>
 
@@ -570,21 +551,6 @@ button{
 <div><label for="xf">Ancho (X) (mm)</label><input id="xf" type="number" step="0.5" value="145" oninput="aplicarPosiciones()"></div>
 <div><label for="yf">Alto (Y) (mm)</label><input id="yf" type="number" step="0.5" value="320" oninput="aplicarPosiciones()"></div>
 </div></div>
-</div>
-
-<div class="posiciones bloque-panel">
-<h3>Formato del texto</h3>
-<div class="grupo" style="margin-top:12px">
-<label for="tamano">Tamaño de letra (mm)</label>
-<input id="tamano" type="number" step="0.2" value="4" oninput="aplicarPosiciones()">
-</div>
-<div class="grupo" style="margin-top:10px">
-<label for="tipografia">Tipo de letra</label>
-<select id="tipografia" onchange="aplicarPosiciones()">
-<option value="Times New Roman">Times New Roman</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Calibri">Calibri</option>
-</select>
-</div>
-<button class="btn-guardar" type="button" onclick="aplicarYGuardar()">Aplicar y guardar posiciones</button>
 </div>
 
 <div class="opciones">
@@ -654,6 +620,7 @@ const campos = [
 
 function actualizar(){
     actualizarDiccionarioEnCampos();
+    programarGuardado();
 
     texto1.textContent =
         nombre1.value || "Nombre 1";
@@ -709,6 +676,7 @@ if(fecha.value){
 
         if(imagen){
             imagen.src = e.target.result;
+            programarGuardado();
         }
     };
 
@@ -722,6 +690,7 @@ function quitarImagen(){
 
     if(imagen){
         imagen.src = "certificado.jpg";
+        programarGuardado();
     }
 
     const selector = document.getElementById("cargarImagen");
@@ -732,6 +701,7 @@ function quitarImagen(){
 }
 
 function aplicarPosiciones(){
+    programarGuardado();
 
 
     const tam =
@@ -908,6 +878,7 @@ function aplicarDimensiones(guardar=true){
     regla.textContent="@page{size:"+ancho+"mm "+alto+"mm;margin:0}";
     document.getElementById("medidaEncabezado").textContent="Certificado "+anchoCm.toFixed(1)+" × "+altoCm.toFixed(1)+" cm";
     if(guardar)localStorage.setItem("atlasDimensionesV1",JSON.stringify({ancho,alto}));
+    programarGuardado();
 }
 function alternarPanel(){
     document.querySelector(".app").classList.toggle("panel-collapsed");
@@ -1021,7 +992,7 @@ function terminarAccion(){
 function restaurarEstado(html){
  const hoja=document.getElementById("hoja");hoja.innerHTML=html;ultimoObjetoInsertado=null;
  hoja.querySelectorAll(".objeto-insertado").forEach(el=>{delete el.dataset.interaccion;conectarObjetoInsertado(el);});
- actualizarBotonesHistorial();
+ actualizarBotonesHistorial();programarGuardado();
 }
 function deshacerAccion(){if(!historialDeshacer.length)return;historialRehacer.push(document.getElementById("hoja").innerHTML);restaurarEstado(historialDeshacer.pop());}
 function rehacerAccion(){if(!historialRehacer.length)return;historialDeshacer.push(document.getElementById("hoja").innerHTML);restaurarEstado(historialRehacer.pop());}
@@ -1032,7 +1003,7 @@ function seleccionarObjeto(el){
 function eliminarObjetoSeleccionado(){
  const el=ultimoObjetoInsertado||document.querySelector(".objeto-insertado.seleccionado");
  if(!el){alert("Selecciona primero una imagen, forma o elemento insertado.");return;}
- iniciarAccion();el.remove();ultimoObjetoInsertado=null;terminarAccion();
+ iniciarAccion();el.remove();ultimoObjetoInsertado=null;terminarAccion();programarGuardado();
 }
 function conectarObjetoInsertado(el){
  if(el.dataset.interaccion==="lista")return;
@@ -1046,7 +1017,7 @@ function conectarObjetoInsertado(el){
   const factor=3.779527559*zoomUsuario;
   el.setPointerCapture(e.pointerId);
   const move=ev=>{el.style.left=Math.max(0,left+(ev.clientX-x)/factor)+"mm";el.style.top=Math.max(0,top+(ev.clientY-y)/factor)+"mm";};
-  const end=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);terminarAccion();};
+  const end=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",end);el.removeEventListener("pointercancel",end);terminarAccion();programarGuardado();};
   el.addEventListener("pointermove",move);el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
  });
  let handle=el.querySelector(".resize-handle");
@@ -1057,14 +1028,14 @@ function conectarObjetoInsertado(el){
   const factor=3.779527559*zoomUsuario;
   handle.setPointerCapture(e.pointerId);
   const move=ev=>{const nw=Math.max(8,w+(ev.clientX-x));const nh=Math.max(8,h+(ev.clientY-y));el.style.width=(nw/factor)+"mm";el.style.height=(nh/factor)+"mm";};
-  const end=()=>{handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",end);handle.removeEventListener("pointercancel",end);terminarAccion();};
+  const end=()=>{handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",end);handle.removeEventListener("pointercancel",end);terminarAccion();programarGuardado();};
   handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",end);handle.addEventListener("pointercancel",end);
  });
  el.addEventListener("click",()=>seleccionarObjeto(el));
 }
 function crearObjetoInsertado(el){
  contadorObjetos++;el.style.left="25mm";el.style.top=(25+contadorObjetos*5)+"mm";
- document.getElementById("hoja").appendChild(el);conectarObjetoInsertado(el);seleccionarObjeto(el);return el;
+ document.getElementById("hoja").appendChild(el);conectarObjetoInsertado(el);seleccionarObjeto(el);programarGuardado();return el;
 }
 function insertarImagenRibbon(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
@@ -1150,7 +1121,75 @@ window.print();
 document.getElementById("anchoCertificado").addEventListener("change",()=>aplicarDimensiones());
 document.getElementById("altoCertificado").addEventListener("change",()=>aplicarDimensiones());
 iniciarArrastreCampos();
-window.onload=()=>{cargar();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();};
+
+let temporizadorGuardado=null;
+const IDS_TRABAJO=["nombre1","nombre2","nombre3","nombre4","fecha","x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia","anchoCertificado","altoCertificado","verRegla"];
+function programarGuardado(){
+ if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
+ const estado=document.getElementById("estadoGuardado");
+ if(estado)estado.textContent="Guardando cambios…";
+ temporizadorGuardado=setTimeout(()=>guardarTrabajoCompleto(false),450);
+}
+function guardarTrabajoCompleto(mostrarMensaje=false){
+ try{
+  const campos={};
+  IDS_TRABAJO.forEach(id=>{const el=document.getElementById(id);if(el)campos[id]=el.type==="checkbox"?el.checked:el.value;});
+  const hoja=document.getElementById("hoja");
+  const fondo=hoja.querySelector(".certificado-fondo");
+  const objetos=[...hoja.querySelectorAll(":scope > .objeto-insertado")].map(el=>el.outerHTML);
+  const estilos={};
+  ["texto1","texto2","texto3","texto4","textoFecha"].forEach(id=>{
+   const el=document.getElementById(id);if(el)estilos[id]=el.getAttribute("style")||"";
+  });
+  const trabajo={version:1,campos,estilos,objetos,fondo:fondo?fondo.getAttribute("src"):"certificado.jpg",zoom:zoomUsuario,fechaGuardado:new Date().toISOString()};
+  localStorage.setItem("rotuladorTrabajoCompletoV1",JSON.stringify(trabajo));
+  const estado=document.getElementById("estadoGuardado");
+  if(estado)estado.textContent="Guardado";
+  if(mostrarMensaje)alert("Tu trabajo quedó guardado. Al volver a abrir esta plataforma se recuperarán los últimos cambios en este navegador.");
+  return true;
+ }catch(error){
+  const estado=document.getElementById("estadoGuardado");
+  if(estado)estado.textContent="No se pudo guardar";
+  if(mostrarMensaje)alert("No se pudo guardar todo el trabajo. Puede que el almacenamiento del navegador esté lleno; intenta usar una imagen de menor tamaño.");
+  return false;
+ }
+}
+function cargarTrabajoCompleto(){
+ try{
+  const trabajo=JSON.parse(localStorage.getItem("rotuladorTrabajoCompletoV1")||"null");
+  if(!trabajo||trabajo.version!==1)return;
+  Object.entries(trabajo.campos||{}).forEach(([id,valor])=>{
+   const el=document.getElementById(id);if(el){if(el.type==="checkbox")el.checked=!!valor;else el.value=valor;}
+  });
+  const fondo=document.querySelector(".certificado-fondo");
+  if(fondo&&trabajo.fondo)fondo.src=trabajo.fondo;
+  aplicarDimensiones(false);
+  aplicarPosiciones();
+  actualizar();
+  Object.entries(trabajo.estilos||{}).forEach(([id,style])=>{const el=document.getElementById(id);if(el&&style)el.setAttribute("style",style);});
+  const hoja=document.getElementById("hoja");
+  hoja.querySelectorAll(":scope > .objeto-insertado").forEach(el=>el.remove());
+  (trabajo.objetos||[]).forEach(html=>{
+   const temp=document.createElement("div");temp.innerHTML=html.trim();
+   const obj=temp.firstElementChild;if(obj){hoja.appendChild(obj);delete obj.dataset.interaccion;conectarObjetoInsertado(obj);}
+  });
+  if(Number.isFinite(trabajo.zoom))establecerZoom(trabajo.zoom*100);
+  if(document.getElementById("verRegla").checked)mostrarRegla();
+  const estado=document.getElementById("estadoGuardado");
+  if(estado)estado.textContent="Último trabajo recuperado";
+ }catch(error){console.warn("No se pudo recuperar el último trabajo",error);}
+}
+document.addEventListener("input",event=>{
+ if(event.target&&event.target.closest(".panel, .word-ribbon, .objeto-insertado"))programarGuardado();
+});
+document.addEventListener("change",event=>{
+ if(event.target&&event.target.closest(".panel, .word-ribbon"))programarGuardado();
+});
+document.addEventListener("keydown",event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();guardarTrabajoCompleto(true);}
+});
+
+window.onload=()=>{cargar();cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();};
 
 </script>
 
