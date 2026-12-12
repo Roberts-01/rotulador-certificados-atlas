@@ -1020,7 +1020,7 @@ function terminarAccion(){
 }
 function restaurarEstado(html){
  const hoja=document.getElementById("hoja");hoja.innerHTML=html;ultimoObjetoInsertado=null;
- hoja.querySelectorAll(".objeto-insertado").forEach(el=>conectarObjetoInsertado(el));
+ hoja.querySelectorAll(".objeto-insertado").forEach(el=>{delete el.dataset.interaccion;conectarObjetoInsertado(el);});
  actualizarBotonesHistorial();
 }
 function deshacerAccion(){if(!historialDeshacer.length)return;historialRehacer.push(document.getElementById("hoja").innerHTML);restaurarEstado(historialDeshacer.pop());}
