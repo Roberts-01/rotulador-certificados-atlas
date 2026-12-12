@@ -435,6 +435,7 @@ button{
 <button type="button" class="historial-btn" id="btnDeshacer" onclick="deshacerAccion()" title="Deshacer" aria-label="Deshacer">↶</button>
 <button type="button" class="historial-btn" id="btnRehacer" onclick="rehacerAccion()" title="Rehacer" aria-label="Rehacer">↷</button>
 <button type="button" class="guardar-trabajo-btn" onclick="guardarTrabajoCompleto(true)" title="Guardar todos los cambios" aria-label="Guardar todos los cambios">Guardar</button>
+<span id="estadoGuardado" aria-live="polite">Guardado automático activo</span>
 <button type="button" class="historial-btn" id="btnEliminarObjeto" onclick="eliminarObjetoSeleccionado()" title="Eliminar objeto seleccionado" aria-label="Eliminar objeto seleccionado">⌫</button>
 <span id="medidaEncabezado">Tamaño personalizado</span>
 </div>
@@ -499,8 +500,7 @@ button{
         <span id="estadoDiccionario">Los nombres guardados se conservan en este navegador.</span>
         <span class="ribbon-caption">Diccionario personal</span>
       </div>
-    </div></div>
-  </div>
+    </div>
 </nav>
 
 <div class="app">
@@ -1141,7 +1141,7 @@ function guardarTrabajoCompleto(mostrarMensaje=false){
   ["texto1","texto2","texto3","texto4","textoFecha"].forEach(id=>{
    const el=document.getElementById(id);if(el)estilos[id]=el.getAttribute("style")||"";
   });
-  const trabajo={version:1,campos,estilos,objetos,fondo:fondo?fondo.getAttribute("src"):"certificado.jpg",zoom:zoomUsuario,fechaGuardado:new Date().toISOString()};
+  const trabajo={version:1,campos,estilos,objetos,fondo:fondo?fondo.src:"certificado.jpg",zoom:zoomUsuario,fechaGuardado:new Date().toISOString()};
   localStorage.setItem("rotuladorTrabajoCompletoV1",JSON.stringify(trabajo));
   const estado=document.getElementById("estadoGuardado");
   if(estado)estado.textContent="Guardado";
