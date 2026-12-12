@@ -630,6 +630,7 @@ const campos = [
 ];
 
 function actualizar(){
+    actualizarDiccionarioEnCampos();
 
     texto1.textContent =
         nombre1.value || "Nombre 1";
@@ -1041,6 +1042,17 @@ function insertarTabla(){
 }
 function seleccionarUltimoObjeto(){if(ultimoObjetoInsertado){ultimoObjetoInsertado.classList.add("seleccionado");ultimoObjetoInsertado.scrollIntoView({block:"nearest"});}else alert("Primero inserta un objeto.");}
 function centrarUltimoObjeto(){if(!ultimoObjetoInsertado)return;const hoja=document.getElementById("hoja");ultimoObjetoInsertado.style.left=Math.max(0,(hoja.clientWidth-ultimoObjetoInsertado.offsetWidth)/2/3.779527559)+"mm";}
+function obtenerDiccionarioPersonal(){try{return JSON.parse(localStorage.getItem("rotuladorDiccionarioPersonal")||"[]");}catch(e){return [];}}
+function actualizarDiccionarioEnCampos(){
+ const lista=obtenerDiccionarioPersonal();
+ ["nombre1","nombre2","nombre3","nombre4"].forEach(id=>{
+  const campo=document.getElementById(id);
+  const conocido=lista.some(nombre=>nombre.toLocaleLowerCase("es")===campo.value.trim().toLocaleLowerCase("es"));
+  campo.spellcheck=!conocido;
+ });
+ const estado=document.getElementById("estadoDiccionario");
+ if(estado)estado.textContent=lista.length+" nombre(s) guardado(s) en este navegador. Los nombres guardados se excluyen de la revisión automática.";
+}
 function revisarOrtografiaNativa(){
  const camposNombre=["nombre1","nombre2","nombre3","nombre4"];
  camposNombre.forEach(id=>{const el=document.getElementById(id);el.spellcheck=true;el.lang="es";});
@@ -1055,7 +1067,7 @@ function agregarNombreDiccionario(){
  let lista=[];try{lista=JSON.parse(localStorage.getItem("rotuladorDiccionarioPersonal")||"[]");}catch(e){}
  if(!lista.includes(nombre.trim()))lista.push(nombre.trim());
  localStorage.setItem("rotuladorDiccionarioPersonal",JSON.stringify(lista));
- document.getElementById("estadoDiccionario").textContent=lista.length+" nombre(s) guardado(s) en este navegador.";
+ actualizarDiccionarioEnCampos();
 }
 
 function imprimir(){
@@ -1090,7 +1102,7 @@ window.print();
 document.getElementById("anchoCertificado").addEventListener("change",()=>aplicarDimensiones());
 document.getElementById("altoCertificado").addEventListener("change",()=>aplicarDimensiones());
 iniciarArrastreCampos();
-window.onload=cargar;
+window.onload=()=>{cargar();actualizarDiccionarioEnCampos();};
 
 </script>
 
