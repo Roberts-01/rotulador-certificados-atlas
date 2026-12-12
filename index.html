@@ -275,6 +275,27 @@ button{
     .header-derecha .estado-editor{display:none}
 }
 
+
+/* Ajustes de distribución: panel fijo, hoja desplazable y zoom inferior */
+.app{height:calc(100vh - 62px);min-height:0;overflow:hidden}
+.panel{height:calc(100vh - 62px);max-height:none;overflow-y:auto;position:relative}
+.preview-area{height:calc(100vh - 62px);min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:0 22px;background:#303030}
+.canvas-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.editor-toolbar{position:static;display:flex;justify-content:flex-start;margin:0 -22px 0;padding:7px 16px;box-shadow:none}
+.hoja-contenedor{min-height:0;padding:58px 44px 42px}
+.zoom-status{flex:none;position:relative;z-index:30;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:5px 14px;background:#f3f4f6;border-top:1px solid #bfc4cc;color:#30343b}
+.zoom-status button{width:25px;height:24px;padding:0;border:1px solid #c5cad2;background:#fff;border-radius:4px;font-size:15px;line-height:1}
+.zoom-status input[type=range]{width:105px;padding:0;accent-color:#2563eb}
+.zoom-status .zoom-valor{font-size:11px;min-width:38px}
+.dato-con-medidas{padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid #e8edf3}
+.dato-con-medidas .grupo{margin-bottom:6px}
+.medidas-campo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.medidas-campo label{font-size:11px;margin-bottom:4px}
+.medidas-campo input{padding:7px;font-size:12px}
+.texto-certificado{box-sizing:border-box}
+@media(max-width:900px){.app{height:auto;min-height:calc(100vh - 62px);overflow:visible}.panel{height:auto;max-height:48vh}.preview-area{height:75vh;min-height:500px}}
+@media print{.zoom-status,.canvas-scroll{display:contents!important}.app{height:auto;overflow:visible}.panel{display:none!important}.preview-area{height:auto;overflow:visible}}
+
 /* IMPRESIÓN REAL */
 
 @page{
@@ -367,11 +388,36 @@ button{
 
 <div class="posiciones bloque-panel">
 <h3>Datos que se imprimirán</h3>
+<div class="dato-con-medidas">
 <div class="grupo"><label for="nombre1">Nombre 1</label><input id="nombre1" oninput="actualizar()" placeholder="Nombre 1"></div>
+<div class="medidas-campo">
+<div><label for="anchoNombre1">Ancho (mm)</label><input id="anchoNombre1" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre1">Alto (mm)</label><input id="altoNombre1" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+</div></div>
+<div class="dato-con-medidas">
 <div class="grupo"><label for="nombre2">Nombre 2</label><input id="nombre2" oninput="actualizar()" placeholder="Nombre 2"></div>
+<div class="medidas-campo">
+<div><label for="anchoNombre2">Ancho (mm)</label><input id="anchoNombre2" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre2">Alto (mm)</label><input id="altoNombre2" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+</div></div>
+<div class="dato-con-medidas">
 <div class="grupo"><label for="nombre3">Nombre 3</label><input id="nombre3" oninput="actualizar()" placeholder="Nombre 3"></div>
+<div class="medidas-campo">
+<div><label for="anchoNombre3">Ancho (mm)</label><input id="anchoNombre3" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre3">Alto (mm)</label><input id="altoNombre3" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+</div></div>
+<div class="dato-con-medidas">
 <div class="grupo"><label for="nombre4">Nombre 4</label><input id="nombre4" oninput="actualizar()" placeholder="Nombre 4"></div>
+<div class="medidas-campo">
+<div><label for="anchoNombre4">Ancho (mm)</label><input id="anchoNombre4" type="number" min="1" step="0.5" value="80" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoNombre4">Alto (mm)</label><input id="altoNombre4" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+</div></div>
+<div class="dato-con-medidas">
 <div class="grupo"><label for="fecha">Fecha</label><input id="fecha" type="date" oninput="actualizar()"></div>
+<div class="medidas-campo">
+<div><label for="anchoFecha">Ancho (mm)</label><input id="anchoFecha" type="number" min="1" step="0.5" value="65" oninput="aplicarDimensionesCampos()"></div>
+<div><label for="altoFecha">Alto (mm)</label><input id="altoFecha" type="number" min="1" step="0.5" value="10" oninput="aplicarDimensionesCampos()"></div>
+</div></div>
 </div>
 
 <div class="posiciones bloque-panel">
@@ -406,11 +452,9 @@ button{
 
 <section class="preview-area">
 
+<div class="canvas-scroll">
 <div class="editor-toolbar" aria-label="Controles de zoom de la página">
-<button type="button" onclick="cambiarZoom(-10)" title="Alejar">−</button>
-<input id="controlZoom" type="range" min="50" max="200" step="5" value="85" oninput="establecerZoom(this.value)" aria-label="Zoom de la página">
-<button type="button" onclick="cambiarZoom(10)" title="Acercar">+</button>
-<span class="zoom-valor" id="valorZoom">85%</span>
+<span class="zoom-caption">Vista de página</span>
 
 </div>
 
@@ -441,7 +485,13 @@ class="certificado-fondo">
 </div>
 </div>
 </div>
-
+</div>
+<div class="zoom-status" aria-label="Zoom de la página">
+<button type="button" onclick="cambiarZoom(-10)" title="Alejar">−</button>
+<input id="controlZoom" type="range" min="50" max="200" step="5" value="85" oninput="establecerZoom(this.value)" aria-label="Zoom de la página">
+<button type="button" onclick="cambiarZoom(10)" title="Acercar">+</button>
+<span class="zoom-valor" id="valorZoom">85%</span>
+</div>
 </section>
 
 </div>
@@ -534,6 +584,19 @@ function quitarImagen(){
     }
 }
 
+function aplicarDimensionesCampos(){
+    [1,2,3,4].forEach(n=>{
+        const el=document.getElementById("texto"+n);
+        const w=parseFloat(document.getElementById("anchoNombre"+n)?.value);
+        const h=parseFloat(document.getElementById("altoNombre"+n)?.value);
+        if(el){el.style.width=(w>0?w:80)+"mm";el.style.height=(h>0?h:10)+"mm";}
+    });
+    const fecha=document.getElementById("textoFecha");
+    const wf=parseFloat(document.getElementById("anchoFecha")?.value);
+    const hf=parseFloat(document.getElementById("altoFecha")?.value);
+    if(fecha){fecha.style.width=(wf>0?wf:65)+"mm";fecha.style.height=(hf>0?hf:10)+"mm";}
+}
+
 function aplicarPosiciones(){
 
 
@@ -541,6 +604,7 @@ function aplicarPosiciones(){
         parseFloat(tamano.value) || 4;
     const fuente = document.getElementById("tipografia")?.value || "Times New Roman";
 
+    aplicarDimensionesCampos();
     campos.forEach(c=>{
 
         const elemento =
@@ -618,7 +682,10 @@ function aplicarYGuardar(){
         "x3","y3",
         "x4","y4",
         "xf","yf",
-        "tamano","tipografia"
+        "tamano","tipografia",
+        "anchoNombre1","altoNombre1","anchoNombre2","altoNombre2",
+        "anchoNombre3","altoNombre3","anchoNombre4","altoNombre4",
+        "anchoFecha","altoFecha"
     ].forEach(id=>{
         config[id]=
             document.getElementById(id).value;
@@ -669,7 +736,10 @@ function restablecer(){
         x4:112,y4:305,
         xf:145,yf:320,
         tamano:4,
-        tipografia:"Times New Roman"
+        tipografia:"Times New Roman",
+        anchoNombre1:80,altoNombre1:10,anchoNombre2:80,altoNombre2:10,
+        anchoNombre3:80,altoNombre3:10,anchoNombre4:80,altoNombre4:10,
+        anchoFecha:65,altoFecha:10
     };
 
     Object.keys(originales).forEach(id=>{
@@ -785,7 +855,7 @@ function guardarModelo(){
     const nombre=document.getElementById("nombreModelo").value.trim();
     if(!nombre){alert("Escribe un nombre para el modelo.");return;}
     const config={};
-    ["x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia"].forEach(id=>config[id]=document.getElementById(id).value);
+    ["x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia","anchoNombre1","altoNombre1","anchoNombre2","altoNombre2","anchoNombre3","altoNombre3","anchoNombre4","altoNombre4","anchoFecha","altoFecha"].forEach(id=>config[id]=document.getElementById(id).value);
     config.anchoCertificado=(parseFloat(document.getElementById("anchoCertificado").value)*10).toString();
     config.altoCertificado=(parseFloat(document.getElementById("altoCertificado").value)*10).toString();
     const img=document.querySelector(".certificado-fondo");if(img.src.startsWith("data:"))config.imagen=img.src;
