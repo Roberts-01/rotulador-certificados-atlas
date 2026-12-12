@@ -433,6 +433,20 @@ button{
 .sugerencias-nombre button{border:0;background:#f1f5f9;color:#0f172a;text-align:left;padding:6px 8px;border-radius:4px;font-size:12px}
 .sugerencias-nombre button:hover{background:#dbeafe}
 
+
+.autosave-control{display:inline-flex;align-items:center;gap:6px;color:#e5e7eb;font-size:10px;white-space:nowrap;cursor:pointer;user-select:none}
+.autosave-control input{position:absolute;opacity:0;width:1px;height:1px}
+.autosave-switch{width:34px;height:18px;background:#525252;border:1px solid #737373;border-radius:12px;display:inline-block;position:relative;transition:background .15s}
+.autosave-switch:after{content:"";position:absolute;width:12px;height:12px;left:2px;top:2px;border-radius:50%;background:#d1d5db;transition:transform .15s}
+.autosave-control input:checked+.autosave-switch{background:#15803d;border-color:#16a34a}
+.autosave-control input:checked+.autosave-switch:after{transform:translateX(16px);background:#fff}
+.autosave-control input:focus-visible+.autosave-switch{outline:2px solid #93c5fd;outline-offset:2px}
+.grupo{position:relative}
+.sugerencias-nombre{position:absolute;z-index:150;left:0;right:0;top:100%;padding:7px;background:#fff;border:1px solid #93a4ba;border-radius:6px;box-shadow:0 5px 18px #0003;display:flex;flex-direction:column;gap:3px}
+.sugerencias-nombre small{font-size:10px;color:#475569;padding:2px 4px}
+.sugerencias-nombre button{border:0;background:#eff6ff;color:#0f172a;text-align:left;padding:7px 8px;border-radius:4px;font-size:12px;cursor:pointer}
+.sugerencias-nombre button:hover{background:#dbeafe}
+
 </style>
 </head>
 
@@ -446,7 +460,12 @@ button{
 <button type="button" class="historial-btn" id="btnDeshacer" onclick="deshacerAccion()" title="Deshacer" aria-label="Deshacer">↶</button>
 <button type="button" class="historial-btn" id="btnRehacer" onclick="rehacerAccion()" title="Rehacer" aria-label="Rehacer">↷</button>
 <button type="button" class="guardar-trabajo-btn" onclick="guardarTrabajoCompleto(true)" title="Guardar todos los cambios" aria-label="Guardar todos los cambios">Guardar</button>
-<span id="estadoGuardado" aria-live="polite">Guardado automático activo</span>
+<label class="autosave-control" title="Activa para guardar y recuperar automáticamente el último trabajo">
+ <input type="checkbox" id="toggleAutoguardado" onchange="cambiarAutoguardado(this.checked)">
+ <span class="autosave-switch" aria-hidden="true"></span>
+ <span>Autoguardado</span>
+</label>
+<span id="estadoGuardado" aria-live="polite">Desactivado</span>
 <button type="button" class="historial-btn" id="btnEliminarObjeto" onclick="eliminarObjetoSeleccionado()" title="Eliminar objeto seleccionado" aria-label="Eliminar objeto seleccionado">⌫</button>
 <span id="medidaEncabezado">Tamaño personalizado</span>
 </div>
@@ -1113,17 +1132,47 @@ function distanciaEdicion(a,b){
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
  return d[a.length][b.length];
 }
+const DICCIONARIO_ES_ACENTOS=[
+ "González","Martínez","Rodríguez","Hernández","López","Pérez","Sánchez","Ramírez","García","Díaz","Jiménez","Álvarez","Muñoz","Núñez","Gutiérrez","Vázquez","Méndez","Cárdenas","Cortés","Benítez","Iñíguez","León","Marín","Ríos","Suárez","Cecilia","María","José","Ángel","Sofía","Lucía","Andrés","Joaquín","Nicolás","Sebastián","Tomás","Óscar","Raúl","Iván","Mónica","Héctor","Fabián","Adrián","Martín","Emilio","René","Noé","Jesús"
+];
+function normalizarOrtografia(texto){
+ return texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
+}
+function conservarMayusculas(original,corregida){
+ if(original===original.toLocaleUpperCase("es"))return corregida.toLocaleUpperCase("es");
+ if(original[0]===original[0].toLocaleUpperCase("es"))return corregida.charAt(0).toLocaleUpperCase("es")+corregida.slice(1);
+ return corregida;
+}
+function obtenerCorreccionAcentos(texto){
+ const mapa=new Map(DICCIONARIO_ES_ACENTOS.map(p=>[normalizarOrtografia(p),p]));
+ const personalizados=obtenerDiccionarioPersonal();
+ personalizados.forEach(p=>mapa.set(normalizarOrtografia(p),p));
+ let cambio=false;
+ const corregido=texto.replace(/[\p{L}]+/gu,palabra=>{
+  const forma=mapa.get(normalizarOrtografia(palabra));
+  if(forma&&forma!==palabra){cambio=true;return conservarMayusculas(palabra,forma);}
+  return palabra;
+ });
+ return cambio?corregido:null;
+}
 function mostrarSugerenciasNombre(campo){
  document.querySelectorAll(".sugerencias-nombre").forEach(el=>el.remove());
  const valor=campo.value.trim();if(valor.length<3)return;
- const palabras=obtenerDiccionarioPersonal();
- const candidatos=palabras.map(nombre=>({nombre,dist:distanciaEdicion(valor,nombre)})).filter(x=>x.dist>0&&x.dist<=Math.max(1,Math.floor(valor.length/4))).sort((a,b)=>a.dist-b.dist).slice(0,5);
+ const candidatos=[];
+ const corregido=obtenerCorreccionAcentos(valor);
+ if(corregido&&corregido!==valor)candidatos.push(corregido);
+ const personales=obtenerDiccionarioPersonal();
+ personales.forEach(nombre=>{
+  const dist=distanciaEdicion(normalizarOrtografia(valor),normalizarOrtografia(nombre));
+  if(dist>0&&dist<=Math.max(1,Math.floor(valor.length/5))&&!candidatos.includes(nombre))candidatos.push(nombre);
+ });
  if(!candidatos.length)return;
  const caja=document.createElement("div");caja.className="sugerencias-nombre";caja.setAttribute("role","listbox");
- const titulo=document.createElement("small");titulo.textContent="¿Quisiste escribir?";caja.appendChild(titulo);
- candidatos.forEach(item=>{
-  const btn=document.createElement("button");btn.type="button";btn.textContent=item.nombre;
-  btn.addEventListener("click",()=>{campo.value=item.nombre;campo.dispatchEvent(new Event("input",{bubbles:true}));caja.remove();campo.focus();});
+ const titulo=document.createElement("small");titulo.textContent="Sugerencia de escritura (elige si es correcta):";caja.appendChild(titulo);
+ candidatos.slice(0,5).forEach(nombre=>{
+  const btn=document.createElement("button");btn.type="button";btn.textContent="✓  "+nombre;
+  btn.addEventListener("pointerdown",e=>e.preventDefault());
+  btn.addEventListener("click",()=>{campo.value=nombre;campo.dispatchEvent(new Event("input",{bubbles:true}));caja.remove();campo.focus();});
   caja.appendChild(btn);
  });
  campo.parentElement.appendChild(caja);
@@ -1190,6 +1239,7 @@ function agregarNombreDiccionario(){
  if(!lista.includes(nombre.trim()))lista.push(nombre.trim());
  localStorage.setItem("rotuladorDiccionarioPersonal",JSON.stringify(lista));
  actualizarDiccionarioEnCampos();
+ const campoActivo=document.activeElement;if(campoActivo&&/^nombre[1-4]$/.test(campoActivo.id))mostrarSugerenciasNombre(campoActivo);
 }
 
 function imprimir(){
@@ -1228,13 +1278,33 @@ iniciarArrastreCampos();
 
 let temporizadorGuardado=null;
 const IDS_TRABAJO=["nombre1","nombre2","nombre3","nombre4","fecha","x1","y1","x2","y2","x3","y3","x4","y4","xf","yf","tamano","tipografia","anchoCertificado","altoCertificado","verRegla"];
-function programarGuardado(){
- if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
- const estado=document.getElementById("estadoGuardado");
- if(estado)estado.textContent="Guardando cambios…";
- temporizadorGuardado=setTimeout(()=>guardarTrabajoCompleto(false),450);
+const CLAVE_AUTOGUARDADO="rotuladorAutoguardadoActivo";
+const CLAVE_TRABAJO="rotuladorTrabajoCompletoV1";
+const CLAVE_GUARDADO_MANUAL="rotuladorTrabajoGuardadoManualmente";
+function autoguardadoActivo(){return localStorage.getItem(CLAVE_AUTOGUARDADO)==="true";}
+function actualizarEstadoGuardado(texto){
+ const estado=document.getElementById("estadoGuardado");if(estado)estado.textContent=texto;
 }
-function guardarTrabajoCompleto(mostrarMensaje=false){
+function cambiarAutoguardado(activo){
+ localStorage.setItem(CLAVE_AUTOGUARDADO,activo?"true":"false");
+ const chk=document.getElementById("toggleAutoguardado");if(chk)chk.checked=activo;
+ if(temporizadorGuardado){clearTimeout(temporizadorGuardado);temporizadorGuardado=null;}
+ if(activo){
+  localStorage.removeItem(CLAVE_GUARDADO_MANUAL);
+  guardarTrabajoCompleto(false,false);
+  actualizarEstadoGuardado("Autoguardado activado");
+ }else{
+  localStorage.removeItem(CLAVE_GUARDADO_MANUAL);
+  actualizarEstadoGuardado("Autoguardado desactivado");
+ }
+}
+function programarGuardado(){
+ if(!autoguardadoActivo())return;
+ if(temporizadorGuardado)clearTimeout(temporizadorGuardado);
+ actualizarEstadoGuardado("Guardando…");
+ temporizadorGuardado=setTimeout(()=>{temporizadorGuardado=null;guardarTrabajoCompleto(false,false);},600);
+}
+function guardarTrabajoCompleto(mostrarMensaje=false,manual=true){
  try{
   const campos={};
   IDS_TRABAJO.forEach(id=>{const el=document.getElementById(id);if(el)campos[id]=el.type==="checkbox"?el.checked:el.value;});
@@ -1246,21 +1316,22 @@ function guardarTrabajoCompleto(mostrarMensaje=false){
    const el=document.getElementById(id);if(el)estilos[id]=el.getAttribute("style")||"";
   });
   const trabajo={version:1,campos,estilos,objetos,fondo:fondo?fondo.src:"certificado.jpg",zoom:zoomUsuario,fechaGuardado:new Date().toISOString()};
-  localStorage.setItem("rotuladorTrabajoCompletoV1",JSON.stringify(trabajo));
-  const estado=document.getElementById("estadoGuardado");
-  if(estado)estado.textContent="Guardado";
-  if(mostrarMensaje)alert("Tu trabajo quedó guardado. Al volver a abrir esta plataforma se recuperarán los últimos cambios en este navegador.");
+  localStorage.setItem(CLAVE_TRABAJO,JSON.stringify(trabajo));
+  if(manual&&!autoguardadoActivo())localStorage.setItem(CLAVE_GUARDADO_MANUAL,"true");
+  actualizarEstadoGuardado(autoguardadoActivo()?"Autoguardado activo · Guardado":"Guardado manualmente");
+  if(mostrarMensaje)alert("Trabajo guardado. "+(autoguardadoActivo()?"El autoguardado está activo y recuperará estos cambios al volver a abrir.":"Se guardó esta versión manualmente y se recuperará al volver a abrir."));
   return true;
  }catch(error){
-  const estado=document.getElementById("estadoGuardado");
-  if(estado)estado.textContent="No se pudo guardar";
-  if(mostrarMensaje)alert("No se pudo guardar todo el trabajo. Puede que el almacenamiento del navegador esté lleno; intenta usar una imagen de menor tamaño.");
+  actualizarEstadoGuardado("No se pudo guardar");
+  if(mostrarMensaje)alert("No se pudo guardar el trabajo. Puede que el almacenamiento del navegador esté lleno.");
   return false;
  }
 }
 function cargarTrabajoCompleto(){
  try{
-  const trabajo=JSON.parse(localStorage.getItem("rotuladorTrabajoCompletoV1")||"null");
+  const permitido=autoguardadoActivo()||localStorage.getItem(CLAVE_GUARDADO_MANUAL)==="true";
+  if(!permitido){actualizarEstadoGuardado("Autoguardado desactivado");return;}
+  const trabajo=JSON.parse(localStorage.getItem(CLAVE_TRABAJO)||"null");
   if(!trabajo||trabajo.version!==1)return;
   Object.entries(trabajo.campos||{}).forEach(([id,valor])=>{
    const el=document.getElementById(id);if(el){if(el.type==="checkbox")el.checked=!!valor;else el.value=valor;}
@@ -1279,21 +1350,19 @@ function cargarTrabajoCompleto(){
   });
   if(Number.isFinite(trabajo.zoom))establecerZoom(trabajo.zoom*100);
   if(document.getElementById("verRegla").checked)mostrarRegla();
-  const estado=document.getElementById("estadoGuardado");
-  if(estado)estado.textContent="Último trabajo recuperado";
- }catch(error){console.warn("No se pudo recuperar el último trabajo",error);}
+  actualizarEstadoGuardado(autoguardadoActivo()?"Último trabajo recuperado":"Último guardado manual recuperado");
+ }catch(error){console.warn("No se pudo recuperar el último trabajo",error);actualizarEstadoGuardado("No se pudo recuperar");}
 }
 document.addEventListener("input",event=>{
- if(event.target&&event.target.closest(".panel, .word-ribbon, .objeto-insertado"))programarGuardado();
+ if(autoguardadoActivo()&&event.target&&event.target.closest(".panel, .word-ribbon, .objeto-insertado"))programarGuardado();
 });
 document.addEventListener("change",event=>{
- if(event.target&&event.target.closest(".panel, .word-ribbon"))programarGuardado();
+ if(autoguardadoActivo()&&event.target&&event.target.closest(".panel, .word-ribbon"))programarGuardado();
 });
 document.addEventListener("keydown",event=>{
- if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();guardarTrabajoCompleto(true);}
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();guardarTrabajoCompleto(true,true);}
 });
-
-window.onload=()=>{cargar();cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();document.querySelectorAll(".texto-certificado").forEach(el=>el.addEventListener("click",()=>campoActivoRibbon=el));const t=document.getElementById("tamano"),f=document.getElementById("tipografia");if(t&&f){const el=document.getElementById("texto1");if(el){t.value=parseFloat(getComputedStyle(el).fontSize)/3.779527559||4;}}};
+window.onload=()=>{cargar();const auto=autoguardadoActivo();const chk=document.getElementById("toggleAutoguardado");if(chk)chk.checked=auto;cargarTrabajoCompleto();actualizarDiccionarioEnCampos();actualizarBotonesHistorial();document.querySelectorAll(".texto-certificado").forEach(el=>el.addEventListener("click",()=>campoActivoRibbon=el));const t=document.getElementById("tamano"),f=document.getElementById("tipografia");if(t&&f){const el=document.getElementById("texto1");if(el){t.value=parseFloat(getComputedStyle(el).fontSize)/3.779527559||4;}}if(!auto&&localStorage.getItem(CLAVE_GUARDADO_MANUAL)!=="true")actualizarEstadoGuardado("Autoguardado desactivado");};
 
 </script>
 
